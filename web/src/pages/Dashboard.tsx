@@ -1,0 +1,207 @@
+import React, { useState, useEffect } from 'react';
+import { Outlet, Link, useLocation } from 'react-router-dom';
+import {
+  LayoutDashboard, FileText, LogOut,
+  ChevronLeft, ChevronRight, Settings,
+  Users, Building2, ChevronDown, ChevronUp, Activity
+} from 'lucide-react';
+import api from '../api/axios';
+
+export const DashboardPage = ({ onLogout }: any) => {
+  const location   = useLocation();
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [adminOpen, setAdminOpen]     = useState(false);
+  const [now, setNow]                 = useState(new Date());
+  const [stats, setStats] = useState({
+    opVisit: 0, admit: 0, census: 0, occupancy: 0,
+    cmi: 0, turnover: 0, alos: 0, topDx: '', erVisit: 0, appointments: 0
+  });
+
+  const user        = JSON.parse(localStorage.getItem('user') || '{}');
+  const role        = user.role || 'USER';
+  const isAdmin     = role === 'ADMIN';
+  const isSupervisor= role === 'SUPERVISOR';
+  const canManage   = isAdmin;
+  const canReport   = isAdmin || isSupervisor;
+  const avatar      = localStorage.getItem('avatar') || '';
+  const displayName = user.fullName || user.name || user.username || 'ผู้ใช้งาน';
+  const isAdminPath = ['/admin/users', '/admin/departments', '/admin/profile'].includes(location.pathname);
+
+  useEffect(() => {
+    api.get('/reports/dashboard-summary')
+      .then(res => setStats(res.data))
+      .catch(err => console.error('Fetch Error:', err));
+  }, []);
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const menuItem = (to: string, icon: React.ReactNode, label: string) => (
+    <Link to={to}
+      className={`flex items-center gap-3 px-3 py-3 rounded-xl transition-all text-base font-medium
+        ${location.pathname === to
+          ? 'bg-teal-500/20 text-teal-300 border border-teal-500/30'
+          : 'hover:bg-white/5 text-slate-400 hover:text-white'}`}>
+      {icon}
+      <span className={isCollapsed ? 'hidden' : 'block'}>{label}</span>
+    </Link>
+  );
+
+  const headerKpis = [
+    { label: 'Bed Turnover', value: stats.turnover, unit: 'รอบ/เดือน', color: 'from-violet-500 to-purple-600', icon: '🔄' },
+    { label: 'ALOS',         value: stats.alos,     unit: 'วัน',        color: 'from-sky-500 to-blue-600',     icon: '🛏️' },
+    { label: 'Top Diagnosis', unit: '',
+      value: Array.isArray(stats.topDx) && stats.topDx.length > 0 ? (stats.topDx[0] as any).icd10 : '-',
+      color: 'from-pink-500 to-rose-600', icon: '🏥' },
+  ];
+
+  return (
+    <div className="flex h-screen overflow-hidden" style={{ background: '#0f172a' }}>
+
+      {/* Sidebar */}
+      <div className={`${isCollapsed ? 'w-20' : 'w-72'}
+        flex flex-col justify-between shadow-2xl transition-all duration-300 relative border-r border-white/5`}
+        style={{ background: 'linear-gradient(180deg, #0f172a 0%, #1e293b 100%)' }}>
+
+        <div className="p-4">
+          <button onClick={() => setIsCollapsed(!isCollapsed)}
+            className="absolute -right-3 top-8 bg-teal-500 rounded-full p-1.5
+              text-white hover:bg-teal-400 z-10 shadow-lg shadow-teal-500/30">
+            {isCollapsed ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
+          </button>
+
+          {!isCollapsed ? (
+            <div className="mb-8 px-2 pt-2">
+              <div className="flex items-center gap-2 mb-1">
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-teal-400 to-emerald-500
+                  flex items-center justify-center text-white font-black text-sm shadow-lg">S</div>
+                <h2 className="text-lg font-extrabold text-white tracking-wide">Smart Report</h2>
+              </div>
+              <p className="text-slate-600 text-xs ml-10">โรงพยาบาลสิรินธร</p>
+            </div>
+          ) : <div className="mb-8 h-12" />}
+
+          <nav className="space-y-1">
+            {/* ✅ Dashboard เท่านั้น — ไม่มี Revenue Center แล้ว */}
+            {menuItem('/', <LayoutDashboard size={20} />, 'Dashboard')}
+            {canReport && menuItem('/report', <FileText size={20} />, 'รายงาน SQL')}
+
+            {canManage && (
+              <div>
+                <button onClick={() => !isCollapsed && setAdminOpen(!adminOpen)}
+                  className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl transition-all text-base font-medium
+                    ${isAdminPath ? 'bg-teal-500/20 text-teal-300 border border-teal-500/30' : 'hover:bg-white/5 text-slate-400 hover:text-white'}`}>
+                  <Settings size={20} className="shrink-0" />
+                  {!isCollapsed && (
+                    <>
+                      <span className="flex-1 text-left">จัดการระบบ</span>
+                      {adminOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+                    </>
+                  )}
+                </button>
+
+                {(adminOpen || isAdminPath) && !isCollapsed && (
+                  <div className="ml-5 mt-1 space-y-0.5 border-l border-slate-700 pl-3">
+                    {[
+                      { to: '/admin/users',       icon: <Users size={16} />,     label: 'จัดการ User' },
+                      { to: '/admin/departments', icon: <Building2 size={16} />, label: 'จัดการหน่วยงาน' },
+                    ].map(item => (
+                      <Link key={item.to} to={item.to}
+                        className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg transition-all text-sm font-medium
+                          ${location.pathname === item.to ? 'bg-teal-500/20 text-teal-300' : 'hover:bg-white/5 text-slate-500 hover:text-slate-300'}`}>
+                        {item.icon}<span>{item.label}</span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+
+                {isCollapsed && (
+                  <div className="mt-1 space-y-1">
+                    {[
+                      { to: '/admin/users',       icon: <Users size={18} /> },
+                      { to: '/admin/departments', icon: <Building2 size={18} /> },
+                    ].map(item => (
+                      <Link key={item.to} to={item.to}
+                        className={`flex justify-center p-3 rounded-xl transition-all
+                          ${location.pathname === item.to ? 'bg-teal-500/20 text-teal-300' : 'hover:bg-white/5 text-slate-500'}`}>
+                        {item.icon}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </nav>
+        </div>
+
+        <div className="p-4 border-t border-white/5 space-y-1">
+          <Link to="/admin/profile"
+            className={`flex items-center gap-3 px-3 py-3 rounded-xl transition-all
+              ${location.pathname === '/admin/profile' ? 'bg-teal-500/20 text-teal-300 border border-teal-500/30' : 'hover:bg-white/5 text-slate-400 hover:text-white'}`}>
+            {avatar
+              ? <img src={avatar} alt="avatar" className="w-8 h-8 rounded-full object-cover border-2 border-teal-400 shrink-0" />
+              : <div className="w-8 h-8 rounded-full bg-gradient-to-br from-teal-400 to-emerald-500 flex items-center justify-center text-white text-xs font-bold shrink-0">
+                  {displayName.charAt(0)}
+                </div>
+            }
+            {!isCollapsed && (
+              <div className="overflow-hidden">
+                <p className="text-sm font-semibold text-white truncate">{displayName}</p>
+                <p className="text-xs text-slate-500 truncate">{role}</p>
+              </div>
+            )}
+          </Link>
+          <button onClick={onLogout}
+            className="flex items-center gap-3 px-3 py-3 w-full rounded-xl text-rose-400 hover:bg-rose-500/10 font-semibold text-base transition-all">
+            <LogOut size={20} />
+            <span className={isCollapsed ? 'hidden' : 'block'}>ออกจากระบบ</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <main className="flex-1 overflow-y-auto bg-slate-100">
+        <div className="sticky top-0 z-10 bg-white border-b border-slate-200 px-8 py-4 flex items-center justify-between shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center shadow-lg shadow-teal-200">
+              <Activity size={20} className="text-white" />
+            </div>
+            <div>
+              <h1 className="text-xl font-extrabold text-slate-800 leading-tight">Hospital Operations Insight</h1>
+              <p className="text-slate-400 text-xs mt-0.5">ระบบติดตามตัวชี้วัดประสิทธิภาพโรงพยาบาลสิรินธร</p>
+            </div>
+          </div>
+          <div className="text-right">
+            <p className="text-base font-bold text-slate-700">
+              {now.toLocaleDateString('th-TH', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+            </p>
+            <p className="text-2xl font-black text-teal-600 tabular-nums">
+              {now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} น.
+            </p>
+          </div>
+        </div>
+
+        <div className="px-6 pt-4 pb-0">
+          <div className="grid grid-cols-3 gap-3 mb-4">
+            {headerKpis.map((k, i) => (
+              <div key={i} className={`bg-gradient-to-br ${k.color} px-5 py-4 rounded-xl text-white shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all relative overflow-hidden`}>
+                <div className="absolute -top-3 -right-3 w-16 h-16 rounded-full bg-white/10" />
+                <p className="text-xs font-semibold uppercase tracking-wider opacity-75 mb-1">{k.icon} {k.label}</p>
+                <p className="text-2xl font-bold">
+                  {k.value}
+                  {k.unit && <span className="text-xs font-normal opacity-70 ml-1.5">{k.unit}</span>}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="px-8 pb-8">
+          <Outlet />
+        </div>
+      </main>
+    </div>
+  );
+};

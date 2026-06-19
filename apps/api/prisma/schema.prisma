@@ -1,0 +1,44 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model department {
+  id             Int              @id @default(autoincrement())
+  name           String           @unique(map: "Department_name_key")
+  reporttemplate reporttemplate[]
+  user           user[]
+}
+
+model reporttemplate {
+  id           Int        @id @default(autoincrement())
+  title        String
+  sqlQuery     String     @db.Text
+  createdAt    DateTime   @default(now())
+  departmentId Int
+  comment      String?
+  minRole      String     @default("USER")
+  queryParams  String?
+  template     String?
+  department   department @relation(fields: [departmentId], references: [id], map: "ReportTemplate_departmentId_fkey")
+
+  @@index([departmentId], map: "ReportTemplate_departmentId_fkey")
+}
+
+model user {
+  id           Int         @id @default(autoincrement())
+  username     String      @unique(map: "User_username_key")
+  passwordHash String
+  role         String      @default("USER")
+  createdAt    DateTime    @default(now())
+  departmentId Int?
+  fullName     String
+  isActive     Boolean     @default(true)
+  department   department? @relation(fields: [departmentId], references: [id], map: "User_departmentId_fkey")
+
+  @@index([departmentId], map: "User_departmentId_fkey")
+}

@@ -1,0 +1,70 @@
+services:
+
+  # ===========================================
+  # 1) DATABASE - เก็บข้อมูล user/login/report ของระบบเอง
+  # ===========================================
+  smart-db:
+    image: mariadb:10.6
+    container_name: smart-db
+    restart: always
+    command: --lower-case-table-names=1
+    environment:
+      MYSQL_ROOT_PASSWORD: smart_password
+      MYSQL_DATABASE: smart_report_db
+    ports:
+      - "3307:3306"   # เข้าจากเครื่อง Windows ผ่าน localhost:3307 (เช่นใช้ HeidiSQL/DBeaver เช็คข้อมูล)
+    volumes:
+      - smart_report_data:/var/lib/mysql   # ข้อมูลไม่หายแม้ลบ container
+    networks:
+      - smart-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-psmart_password"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ===========================================
+  # 2) BACKEND API
+  # ===========================================
+  smart-api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: smart-api
+    restart: always
+    env_file:
+      - ./.env          # โหลดค่า REPORT_DB_*, JWT_SECRET, ฯลฯ จากไฟล์นี้
+    environment:
+      # override DATABASE_URL: container คุยกันด้วยชื่อ service (smart-db) ไม่ใช่ localhost
+      DATABASE_URL: "mysql://root:smart_password@smart-db:3306/smart_report_db"
+      PORT: 4000
+    ports:
+      - "4000:4000"     # เข้าทดสอบ API ตรงๆ จากเครื่อง Windows ได้ที่ localhost:4000
+    depends_on:
+      smart-db:
+        condition: service_healthy   # รอ database พร้อมก่อน ค่อย start backend
+    networks:
+      - smart-net
+
+  # ===========================================
+  # 3) FRONTEND (React build + Nginx)
+  # ===========================================
+  smart-web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    container_name: smart-web
+    restart: always
+    ports:
+      - "8080:80"       # เข้าเว็บจริงที่ http://localhost:8080
+    depends_on:
+      - smart-api
+    networks:
+      - smart-net
+
+networks:
+  smart-net:
+    driver: bridge
+
+volumes:
+  smart_report_data:
