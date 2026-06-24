@@ -102,7 +102,7 @@ export const getKpiMetrics = async () => {
         COUNT(an)/30 AS turnover, 
         AVG(DATEDIFF(IFNULL(dchdate, CURDATE()), regdate)) AS alos
       FROM ipt 
-      WHERE MONTH(regdate) = MONTH(NOW())
+      WHERE MONTH(regdate) = MONTH(NOW()) AND YEAR(regdate) = YEAR(NOW())
     `);
 
     // ดึง Top Diagnosis
@@ -208,33 +208,79 @@ export const getDrgBreakdown = async () => {
 };
 
 // Readmission Monitor
-export const getReadmissionRate = async () => {
+export const getReadmissionRate = async (dateStart?: string, dateEnd?: string) => {
   try {
     const conn = await getHosxpConn();
+    const where = dateStart && dateEnd
+      ? `i2.regdate BETWEEN '${dateStart}' AND '${dateEnd}'`
+      : `MONTH(i2.regdate) = MONTH(CURDATE()) AND YEAR(i2.regdate) = YEAR(CURDATE())`;
+ 
     const [rows]: any = await conn.query(`
       SELECT 
         i2.ward,
-        COUNT(*) as readmit_count,
-        (SELECT COUNT(*) FROM ipt i3 
+        COUNT(DISTINCT i2.an) as readmit_count,
+        (SELECT COUNT(DISTINCT an) FROM ipt i3 
          WHERE i3.ward = i2.ward 
-         AND MONTH(i3.regdate) = MONTH(CURDATE())) as total_admit
+         AND ${dateStart && dateEnd 
+            ? `i3.regdate BETWEEN '${dateStart}' AND '${dateEnd}'`
+            : `MONTH(i3.regdate) = MONTH(CURDATE()) AND YEAR(i3.regdate) = YEAR(CURDATE())`}
+        ) as total_admit
       FROM ipt i1
       JOIN ipt i2 ON i1.hn = i2.hn 
         AND i2.regdate > i1.dchdate 
-        AND DATEDIFF(i2.regdate, i1.dchdate) <= 28
-        AND MONTH(i2.regdate) = MONTH(CURDATE())
+        AND DATEDIFF(i2.regdate, i1.dchdate) BETWEEN 1 AND 28
+        AND i2.an <> i1.an
+      WHERE ${where}
       GROUP BY i2.ward
       ORDER BY readmit_count DESC
-      LIMIT 10
     `);
+ 
     return rows.map((r: any) => ({
-      ...r,
+      ward: r.ward || 'ไม่ระบุ',
+      readmit_count: Number(r.readmit_count),
+      total_admit: Number(r.total_admit),
       rate: r.total_admit > 0 
-        ? ((r.readmit_count / r.total_admit) * 100).toFixed(1) 
+        ? parseFloat(((r.readmit_count / r.total_admit) * 100).toFixed(1))
         : 0
     }));
   } catch (error) {
     console.error("Readmission Error:", error);
+    return [];
+  }
+};
+ 
+// เพิ่มฟังก์ชันใหม่ — รายชื่อผู้ป่วยที่ readmit (สำหรับ drill-down)
+export const getReadmissionDetail = async (dateStart?: string, dateEnd?: string) => {
+  try {
+    const conn = await getHosxpConn();
+    const where = dateStart && dateEnd
+      ? `i2.regdate BETWEEN '${dateStart}' AND '${dateEnd}'`
+      : `MONTH(i2.regdate) = MONTH(CURDATE()) AND YEAR(i2.regdate) = YEAR(CURDATE())`;
+ 
+    const [rows]: any = await conn.query(`
+      SELECT 
+        CONCAT(LEFT(i2.hn, 2), '***', RIGHT(i2.hn, 2)) as hn,
+        CONCAT(p.pname, SUBSTRING(p.fname, 1, 2), '***', ' ', SUBSTRING(p.lname, 1, 2), '***') as fullname,
+        i2.ward,
+        i1.an as previous_an,
+        i2.an as readmit_an,
+        DATE_FORMAT(DATE_ADD(i1.dchdate, INTERVAL 543 YEAR), '%d/%m/%Y') as discharge_date,
+        DATE_FORMAT(DATE_ADD(i2.regdate, INTERVAL 543 YEAR), '%d/%m/%Y') as readmit_date,
+        DATEDIFF(i2.regdate, i1.dchdate) as days_between,
+        d.icd10
+      FROM ipt i1
+      JOIN ipt i2 ON i1.hn = i2.hn 
+        AND i2.regdate > i1.dchdate 
+        AND DATEDIFF(i2.regdate, i1.dchdate) BETWEEN 1 AND 28
+        AND i2.an <> i1.an
+      LEFT JOIN patient p ON i2.hn = p.hn
+      LEFT JOIN iptdiag d ON i2.an = d.an AND d.diagtype = '1'
+      WHERE ${where}
+      ORDER BY i2.regdate DESC
+    `);
+    return rows;
+  } catch (error) {
+    console.error("Readmission Detail Error:", error);
     return [];
   }
 };

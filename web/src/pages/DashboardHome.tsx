@@ -12,7 +12,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { Bell } from 'lucide-react';
 import { KpiScorecard } from '../components/dashboard/KpiScorecard';
 import RevenueCenter from './RevenueCenter';
-
+import { ReadmissionDashboard } from './ReadmissionDashboard';
 interface ChartSummary {
   completed: number;
   pending: number;
@@ -64,7 +64,7 @@ export const DashboardHome = () => {
   const [modal, setModal] = useState<{ open: boolean; type: 'opd' | 'ipd' }>({ open: false, type: 'opd' });
   const [showChartModal, setShowChartModal] = useState(false);
   const [dateRange, setDateRange] = useState(getDefaultRange());
-  const [activeView, setActiveView] = useState<'dashboard' | 'scorecard' | 'revenue'>('dashboard');
+  const [activeView, setActiveView] = useState<'dashboard' | 'scorecard' | 'revenue' | 'readmission'>('dashboard');
 
   // ---- Fetch ----
   const fetchData = async () => {
@@ -183,30 +183,13 @@ export const DashboardHome = () => {
         </div>
       )}
 
-      {/* ===== 2. Date Range Picker ===== ช่วงวันที่ สำหรับกราฟ*
-      <div className="flex items-center gap-3 bg-white px-5 py-3 rounded-xl border border-slate-200 shadow-sm">
-        <Calendar size={18} className="text-teal-600 shrink-0" />
-        <span className="text-sm font-semibold text-slate-600">ช่วงข้อมูล:</span>
-        <input type="date" value={dateRange.start}
-          onChange={e => setDateRange(p => ({ ...p, start: e.target.value }))}
-          className="px-3 py-1.5 border border-slate-200 rounded-lg text-sm
-            focus:outline-none focus:ring-2 focus:ring-teal-400" />
-        <span className="text-slate-400 text-sm">ถึง</span>
-        <input type="date" value={dateRange.end}
-          onChange={e => setDateRange(p => ({ ...p, end: e.target.value }))}
-          className="px-3 py-1.5 border border-slate-200 rounded-lg text-sm
-            focus:outline-none focus:ring-2 focus:ring-teal-400" />
-        <span className="text-xs text-slate-400 ml-2">
-          * ตารางและกราฟใช้ข้อมูลตามช่วงเวลาที่เลือก
-        </span>
-      </div> */}
-
       {/* ===== Toggle View Buttons (แสดงเสมอ) ===== */}
       <div className="flex gap-2 bg-white rounded-xl border border-slate-200 p-1 shadow-sm w-fit">
         {[
           { key: 'dashboard', label: '📊 Dashboard' },
           { key: 'scorecard', label: '🎯 KPI Scorecard' },
           { key: 'revenue', label: '💰 Revenue Center' },
+          { key: 'readmission', label: '⚠️ Readmission' },
         ].map(t => (
           <button key={t.key} onClick={() => setActiveView(t.key as any)}
             className={`px-4 py-2 rounded-lg text-sm font-medium transition-all
@@ -219,12 +202,14 @@ export const DashboardHome = () => {
       </div>
 
       {/* ===== Conditional Rendering ตาม activeView ===== */}
-      {activeView === 'revenue' ? (
-        <RevenueCenter />
-      ) : activeView === 'scorecard' ? (
-        <KpiScorecard />
-      ) : (
-        <>
+      {activeView === 'readmission' ? (
+  <ReadmissionDashboard />
+) : activeView === 'revenue' ? (        // ✅ ต้องมี ) ปิดก่อนตรงนี้
+  <RevenueCenter />
+) : activeView === 'scorecard' ? (
+  <KpiScorecard />
+) : (
+  <>
           {/* KPI Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div onClick={() => setModal({ open: true, type: 'opd' })} className="cursor-pointer">
@@ -381,111 +366,114 @@ export const DashboardHome = () => {
             </div>
           </div>
 
-          {/* สถิติล่าง */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {/* กล่องแดง */}
+          {/* สถิติล่าง — ปรับขนาดเล็กลง สีกลมกลืนกับ Dashboard (teal/emerald tone) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+
+            {/* กล่องที่ 1 — สถิติผู้ป่วยใน */}
             <div onClick={() => setModal({ open: true, type: 'ipd' })}
-              className="bg-rose-600 p-6 rounded-2xl text-white shadow-lg
-                flex flex-col justify-between min-h-[200px]
-                cursor-pointer hover:bg-rose-700 transition-colors">
-              <h3 className="text-base font-bold mb-3 uppercase tracking-wide opacity-90">
+              className="bg-gradient-to-br from-rose-500 to-rose-600 p-4 rounded-xl text-white shadow-md
+                flex flex-col justify-between min-h-[170px]
+                cursor-pointer hover:shadow-lg hover:-translate-y-0.5 transition-all relative overflow-hidden">
+              <div className="absolute -top-4 -right-4 w-20 h-20 rounded-full bg-white/10" />
+              <h3 className="text-xs font-semibold mb-2 uppercase tracking-wider opacity-80 relative z-10">
                 สถิติผู้ป่วยใน ทุกตึก วันนี้
               </h3>
-              <div className="space-y-2">
+              <div className="space-y-1.5 relative z-10">
                 {[
                   { label: 'รับใหม่วันนี้', value: stats.admit, unit: 'คน' },
                   { label: 'Admit อยู่ (Census)', value: stats.census, unit: 'คน' },
                   { label: 'เตียงว่าง', value: Math.max(0, 30 - Number(stats.census)), unit: 'เตียง' },
                 ].map(item => (
                   <div key={item.label} className="flex justify-between items-center">
-                    <span className="text-sm opacity-80">{item.label}</span>
-                    <span className="text-2xl font-extrabold">
-                      {item.value} <span className="text-sm font-normal ml-1">{item.unit}</span>
+                    <span className="text-xs opacity-75">{item.label}</span>
+                    <span className="text-base font-bold">
+                      {item.value} <span className="text-xs font-normal ml-0.5">{item.unit}</span>
                     </span>
                   </div>
                 ))}
               </div>
-              <div className="mt-4 pt-3 border-t border-rose-400 flex justify-between items-center">
-                <span className="text-sm opacity-80">ครองเตียง</span>
-                <span className="text-3xl font-black">{stats.occupancy}%</span>
+              <div className="mt-2.5 pt-2 border-t border-white/20 flex justify-between items-center relative z-10">
+                <span className="text-xs opacity-75">ครองเตียง</span>
+                <span className="text-xl font-bold">{stats.occupancy}%</span>
               </div>
-              <p className="text-xs opacity-50 mt-2 text-right">คลิกเพื่อดูรายชื่อ →</p>
+              <p className="text-[10px] opacity-50 mt-1.5 text-right relative z-10">คลิกเพื่อดูรายชื่อ →</p>
             </div>
 
-            {/* กล่องส้ม */}
-            <div className="bg-amber-500 p-6 rounded-2xl text-white shadow-lg flex flex-col justify-between min-h-[200px]">
-              <h3 className="text-base font-bold mb-3 uppercase tracking-wide opacity-90">
+            {/* กล่องที่ 2 — Refer Out Summary */}
+            <div className="bg-gradient-to-br from-teal-500 to-cyan-600 p-4 rounded-xl text-white shadow-md
+              flex flex-col justify-between min-h-[170px] relative overflow-hidden">
+              <div className="absolute -top-4 -right-4 w-20 h-20 rounded-full bg-white/10" />
+              <h3 className="text-xs font-semibold mb-2 uppercase tracking-wider opacity-80 relative z-10">
                 Refer Out Summary
               </h3>
-              <div className="grid grid-cols-2 gap-3 flex-1">
+              <div className="grid grid-cols-2 gap-2 flex-1 relative z-10">
                 {[
                   { label: 'OPD', value: stats.refer?.ref_opd || 0 },
                   { label: 'IPD', value: stats.refer?.ref_ipd || 0 },
                   { label: 'LR', value: stats.refer?.ref_lr || 0 },
                   { label: 'Dent', value: stats.refer?.ref_dent || 0 },
                 ].map(item => (
-                  <div key={item.label} className="bg-amber-400/40 rounded-xl p-3 text-center">
-                    <p className="text-xs opacity-80 uppercase tracking-wider mb-1">{item.label}</p>
-                    <p className="text-3xl font-extrabold">{item.value}</p>
+                  <div key={item.label} className="bg-white/15 rounded-lg p-2 text-center">
+                    <p className="text-[10px] opacity-75 uppercase tracking-wider mb-0.5">{item.label}</p>
+                    <p className="text-xl font-bold">{item.value}</p>
                   </div>
                 ))}
               </div>
             </div>
 
-            {/* กล่องเขียว — Goal Progress Bar */}
+            {/* กล่องที่ 3 — สรุป Chart Goal Progress */}
             <div onClick={() => setShowChartModal(true)}
-              className="bg-emerald-600 p-6 rounded-2xl text-white shadow-lg
-                flex flex-col justify-between min-h-[200px]
-                cursor-pointer hover:bg-emerald-700 transition-colors">
-              <h3 className="text-base font-bold mb-3 uppercase tracking-wide opacity-90">
+              className="bg-gradient-to-br from-emerald-500 to-teal-600 p-4 rounded-xl text-white shadow-md
+                flex flex-col justify-between min-h-[170px]
+                cursor-pointer hover:shadow-lg hover:-translate-y-0.5 transition-all relative overflow-hidden">
+              <div className="absolute -top-4 -right-4 w-20 h-20 rounded-full bg-white/10" />
+              <h3 className="text-xs font-semibold mb-2 uppercase tracking-wider opacity-80 relative z-10">
                 สรุป Chart เดือนที่ผ่านมา
               </h3>
-              <div className="space-y-2 flex-1">
+              <div className="space-y-1 relative z-10">
                 {[
                   { label: 'Chart สรุปเสร็จ', value: stats.chartSummary?.completed || 0, color: 'text-white' },
                   { label: 'Chart ยังไม่เสร็จ', value: stats.chartSummary?.pending || 0, color: 'text-yellow-300' },
                   { label: 'รวม Chart ทั้งหมด', value: stats.chartSummary?.total || 0, color: 'text-white' },
                 ].map(item => (
-                  <div key={item.label} className="flex justify-between items-center border-b border-emerald-500 pb-2">
-                    <span className="text-sm opacity-80">{item.label}</span>
-                    <span className={`text-2xl font-extrabold ${item.color}`}>{item.value}</span>
+                  <div key={item.label} className="flex justify-between items-center border-b border-white/15 pb-1">
+                    <span className="text-xs opacity-75">{item.label}</span>
+                    <span className={`text-base font-bold ${item.color}`}>{item.value}</span>
                   </div>
                 ))}
               </div>
 
-              <div className="mt-3 bg-emerald-700/50 rounded-xl p-3">
+              <div className="mt-2 bg-black/15 rounded-lg p-2.5 relative z-10">
                 <div className="flex justify-between items-center mb-1">
-                  <p className="text-xs uppercase tracking-widest opacity-70">% การสรุป Chart</p>
-                  <p className="text-xs opacity-70">เป้าหมาย {CHART_GOAL}%</p>
+                  <p className="text-[10px] uppercase tracking-wider opacity-70">% การสรุป Chart</p>
+                  <p className="text-[10px] opacity-70">เป้าหมาย {CHART_GOAL}%</p>
                 </div>
-                <p className="text-4xl font-black text-center mb-2">{chartPct}%</p>
-                <div className="w-full bg-emerald-900/40 rounded-full h-3 overflow-hidden">
+                <p className="text-2xl font-bold text-center mb-1.5">{chartPct}%</p>
+                <div className="w-full bg-black/20 rounded-full h-2 overflow-hidden">
                   <div
-                    className={`h-3 rounded-full transition-all duration-700
+                    className={`h-2 rounded-full transition-all duration-700
                       ${chartPct >= CHART_GOAL ? 'bg-white' : chartPct >= 70 ? 'bg-yellow-300' : 'bg-rose-400'}`}
                     style={{ width: `${Math.min(chartPct, 100)}%` }}
                   />
                 </div>
-                <div className="flex justify-between text-[10px] opacity-60 mt-1">
+                <div className="flex justify-between text-[9px] opacity-60 mt-1">
                   <span>0%</span>
-                  <span className="flex items-center gap-1">
-                    <span>🎯 {CHART_GOAL}%</span>
-                  </span>
+                  <span>🎯 {CHART_GOAL}%</span>
                   <span>100%</span>
                 </div>
-                <div className="text-center mt-2">
+                <div className="text-center mt-1.5">
                   {chartPct >= CHART_GOAL ? (
-                    <span className="text-xs bg-white/20 px-3 py-0.5 rounded-full font-semibold">
+                    <span className="text-[10px] bg-white/20 px-2 py-0.5 rounded-full font-semibold">
                       ✓ บรรลุเป้าหมาย
                     </span>
                   ) : (
-                    <span className="text-xs bg-yellow-400/30 px-3 py-0.5 rounded-full font-semibold text-yellow-200">
+                    <span className="text-[10px] bg-yellow-400/25 px-2 py-0.5 rounded-full font-semibold text-yellow-200">
                       ⚠ ต่ำกว่าเป้าหมาย {(CHART_GOAL - chartPct).toFixed(1)}%
                     </span>
                   )}
                 </div>
               </div>
-              <p className="text-xs opacity-50 mt-2 text-right">คลิกเพื่อดูรายละเอียด →</p>
+              <p className="text-[10px] opacity-50 mt-1.5 text-right relative z-10">คลิกเพื่อดูรายละเอียด →</p>
             </div>
           </div>
 

@@ -37,6 +37,8 @@ app.put('/api/reports/:id',               authenticate, requireRole('ADMIN'), re
 app.delete('/api/reports/:id',            authenticate, requireRole('ADMIN'), reportController.deleteReport);
 app.get('/api/reports/chart-summary', authenticate, reportController.getChartSummary);
 app.get('/api/reports/chart-summary-detail', authenticate, reportController.getChartSummaryDetail);
+app.get('/api/reports/readmission',        authenticate, reportController.getReadmissionRate);
+app.get('/api/reports/readmission-detail', authenticate, reportController.getReadmissionDetail);
 // ─── หน่วยงาน ────────────────────────────────────────────────────
 app.get('/api/departments', authenticate, async (req, res) => {
   try {
@@ -95,4 +97,11 @@ app.get('/api/revenue/ytd', authenticate, revenueController.getRevenueYTD);
 app.get('/api/revenue/by-department', authenticate, revenueByDepartment);
 
 app.get('/api/reports/kpi-scorecard', authenticate, reportController.getKpiScorecard);
+
+
+app.get('/api/reports/readmission',        authenticate, reportController.getReadmissionRate);
+app.get('/api/reports/readmission-detail', authenticate, reportController.getReadmissionDetail);
+ 
+
 app.listen(PORT, () => console.log(`Server is running on port ${PORT}`));
+
