@@ -35,9 +35,9 @@ services:
     env_file:
       - ./.env          # โหลดค่า REPORT_DB_*, JWT_SECRET, ฯลฯ จากไฟล์นี้
     environment:
-      # override DATABASE_URL: container คุยกันด้วยชื่อ service (smart-db) ไม่ใช่ localhost
       DATABASE_URL: "mysql://root:smart_password@smart-db:3306/smart_report_db"
       PORT: 4000
+      HOSXP_URL: "mysql://labor:lbiboTi10961@10.1.0.3:3306/hosxp_xedb"
     ports:
       - "4000:4000"     # เข้าทดสอบ API ตรงๆ จากเครื่อง Windows ได้ที่ localhost:4000
     depends_on:
