@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import api from '../api/axios';
+import { Cell } from 'recharts';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, ReferenceLine
@@ -13,6 +14,21 @@ interface WardReadmit {
   total_admit: number;
   rate: number;
 }
+// ฟังก์ชันแปลงค่า rate เป็นสี gradient
+// ไล่เฉดสีพาสเทลจากม่วง → ฟ้า → ชมพู
+const getPastelGradientColor = (rate: number) => {
+  // จำกัดค่า rate ระหว่าง 0–20%
+  const clamped = Math.min(rate, 20);
+  // คำนวณเปอร์เซ็นต์ (0 = ม่วง, 10 = ฟ้า, 20 = ชมพู)
+  const pct = clamped / 20;
+
+  // ไล่ hue จาก 280° (ม่วง) → 200° (ฟ้า) → 330° (ชมพู)
+  const hue = pct < 0.5
+    ? 280 - (pct * 2 * 80)   // ม่วง → ฟ้า
+    : 200 + ((pct - 0.5) * 2 * 130); // ฟ้า → ชมพู
+
+  return `hsl(${hue}, 70%, 85%)`; // saturation 70%, lightness 85% = พาสเทล
+};
 
 const getDefaultRange = () => {
   const now = new Date();
@@ -153,7 +169,7 @@ export const ReadmissionDashboard = () => {
                 <Bar dataKey="rate" radius={[0, 4, 4, 0]}
                   label={{ position: 'right', formatter: (v: number) => `${v}%`, fontSize: 10, fill: '#64748b' }}>
                   {sortedByRate.map((entry, i) => (
-                    <Bar key={i} dataKey="rate" fill={entry.rate <= RATE_TARGET ? '#10b981' : '#ef4444'} />
+                    <Cell key={`cell-${i}`} fill={getPastelGradientColor(entry.rate)} />
                   ))}
                 </Bar>
               </BarChart>

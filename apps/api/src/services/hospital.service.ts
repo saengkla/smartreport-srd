@@ -217,7 +217,7 @@ export const getReadmissionRate = async (dateStart?: string, dateEnd?: string) =
  
     const [rows]: any = await conn.query(`
       SELECT 
-        i2.ward,
+        w.name,
         COUNT(DISTINCT i2.an) as readmit_count,
         (SELECT COUNT(DISTINCT an) FROM ipt i3 
          WHERE i3.ward = i2.ward 
@@ -226,10 +226,11 @@ export const getReadmissionRate = async (dateStart?: string, dateEnd?: string) =
             : `MONTH(i3.regdate) = MONTH(CURDATE()) AND YEAR(i3.regdate) = YEAR(CURDATE())`}
         ) as total_admit
       FROM ipt i1
-      JOIN ipt i2 ON i1.hn = i2.hn 
+      JOIN ipt i2 ON i1.hn = i2.hn
         AND i2.regdate > i1.dchdate 
         AND DATEDIFF(i2.regdate, i1.dchdate) BETWEEN 1 AND 28
         AND i2.an <> i1.an
+      LEFT JOIN ward w on i2.ward = w.ward
       WHERE ${where}
       GROUP BY i2.ward
       ORDER BY readmit_count DESC
@@ -261,7 +262,7 @@ export const getReadmissionDetail = async (dateStart?: string, dateEnd?: string)
       SELECT 
         CONCAT(LEFT(i2.hn, 2), '***', RIGHT(i2.hn, 2)) as hn,
         CONCAT(p.pname, SUBSTRING(p.fname, 1, 2), '***', ' ', SUBSTRING(p.lname, 1, 2), '***') as fullname,
-        i2.ward,
+        i2.ward,w.name,
         i1.an as previous_an,
         i2.an as readmit_an,
         DATE_FORMAT(DATE_ADD(i1.dchdate, INTERVAL 543 YEAR), '%d/%m/%Y') as discharge_date,
@@ -273,6 +274,7 @@ export const getReadmissionDetail = async (dateStart?: string, dateEnd?: string)
         AND i2.regdate > i1.dchdate 
         AND DATEDIFF(i2.regdate, i1.dchdate) BETWEEN 1 AND 28
         AND i2.an <> i1.an
+      LEFT JOIN ward w on i2.ward = w.ward 
       LEFT JOIN patient p ON i2.hn = p.hn
       LEFT JOIN iptdiag d ON i2.an = d.an AND d.diagtype = '1'
       WHERE ${where}
@@ -632,3 +634,91 @@ export const getKpiScorecard = async () => {
   }
 };
 
+export const getWardCensus = async () => {
+  try {
+    const conn = await getHosxpConn();
+    const [rows]: any = await conn.query(`
+      SELECT 
+        ward,
+        COUNT(an) as census,
+        SUM(CASE WHEN DATEDIFF(CURDATE(), regdate) > 7 THEN 1 ELSE 0 END) as long_stay
+      FROM ipt 
+      WHERE dchdate IS NULL
+      GROUP BY ward
+      ORDER BY ward
+    `);
+ 
+    // เป้าจำนวนเตียงต่อ ward — ปรับตามจริงของโรงพยาบาล
+    const WARD_BEDS: Record<string, number> = {
+      '01': 10, '10': 5, '12': 30,
+    };
+ 
+    return rows.map((r: any) => {
+      const beds = WARD_BEDS[r.ward] || 10;
+      return {
+        ward: r.ward,
+        census: Number(r.census),
+        beds,
+        occupancy: beds > 0 ? parseFloat(((r.census / beds) * 100).toFixed(1)) : 0,
+        long_stay: Number(r.long_stay),
+      };
+    });
+  } catch (error) {
+    console.error("Ward Census Error:", error);
+    return [];
+  }
+};
+ 
+export const getWardCensusDetail = async (ward: string) => {
+  try {
+    const conn = await getHosxpConn();
+    const [rows]: any = await conn.query(`
+      SELECT 
+        CONCAT(LEFT(i.hn, 2), '***', RIGHT(i.hn, 2)) as hn,
+        CONCAT(p.pname, SUBSTRING(p.fname, 1, 2), '***', ' ', SUBSTRING(p.lname, 1, 2), '***') as fullname,
+        p.sex,
+        TIMESTAMPDIFF(YEAR, p.birthday, CURDATE()) as age,
+        d.icd10,
+        i.pttype,
+        DATEDIFF(CURDATE(), i.regdate) as days_admitted,
+        DATE_FORMAT(DATE_ADD(i.regdate, INTERVAL 543 YEAR), '%d/%m/%Y') as regdate
+      FROM ipt i
+      LEFT JOIN patient p ON i.hn = p.hn
+      LEFT JOIN iptdiag d ON i.an = d.an AND d.diagtype = '1'
+      WHERE i.dchdate IS NULL AND i.ward = ?
+      ORDER BY i.regdate ASC
+    `, [ward]);
+    return rows;
+  } catch (error) {
+    console.error("Ward Census Detail Error:", error);
+    return [];
+  }
+};
+
+export const getVisitBySpclty = async () => {
+  try {
+    const conn = await getHosxpConn();
+    const [rows]: any = await conn.query(`
+      SELECT
+        SUM(CASE WHEN spclty = '01' THEN 1 ELSE 0 END) as opd,
+        SUM(CASE WHEN spclty = '19' THEN 1 ELSE 0 END) as er,
+        SUM(CASE WHEN spclty = '11' THEN 1 ELSE 0 END) as dent,
+        SUM(CASE WHEN spclty = '17' THEN 1 ELSE 0 END) as thaimed,
+        SUM(CASE WHEN spclty = '16' THEN 1 ELSE 0 END) as physio,
+        SUM(CASE WHEN spclty = '09' THEN 1 ELSE 0 END) as psych
+      FROM ovst
+      WHERE vstdate = CURDATE()
+    `);
+    return {
+      opd:     Number(rows[0]?.opd     || 0),
+      er:      Number(rows[0]?.er      || 0),
+      dent:    Number(rows[0]?.dent    || 0),
+      thaimed: Number(rows[0]?.thaimed || 0),
+      physio:  Number(rows[0]?.physio  || 0),
+      psych:   Number(rows[0]?.psych   || 0),
+    };
+  } catch (error) {
+    console.error("Visit By Spclty Error:", error);
+    return { opd: 0, er: 0, dent: 0, thaimed: 0, physio: 0, psych: 0 };
+  }
+};

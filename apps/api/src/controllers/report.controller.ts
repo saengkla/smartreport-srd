@@ -252,5 +252,32 @@ export const getReadmissionDetail = async (req: Request, res: Response) => {
   }
 };
  
+ export const getWardCensus = async (req: Request, res: Response) => {
+  try {
+    const data = await hospitalService.getWardCensus();
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({ error: 'ดึงข้อมูล Ward Census ไม่ได้' });
+  }
+};
  
+export const getWardCensusDetail = async (req: Request, res: Response) => {
+  try {
+    const { ward } = req.params;
+    const data = await hospitalService.getWardCensusDetail(ward);
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({ error: 'ดึงข้อมูลรายชื่อผู้ป่วยไม่ได้' });
+  }
+};
+ 
+export const getVisitBySpclty = async (req: Request, res: Response) => {
+  try {
+    const data = await hospitalService.getVisitBySpclty();
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({ error: 'ดึงข้อมูล Visit ไม่ได้' });
+  }
+};
+
  

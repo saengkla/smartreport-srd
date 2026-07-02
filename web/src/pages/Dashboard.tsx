@@ -27,6 +27,22 @@ export const DashboardPage = ({ onLogout }: any) => {
   const displayName = user.fullName || user.name || user.username || 'ผู้ใช้งาน';
   const isAdminPath = ['/admin/users', '/admin/departments', '/admin/profile'].includes(location.pathname);
 
+  const [visitStats, setVisitStats] = useState({
+    opd: 0, er: 0, dent: 0, thaimed: 0, physio: 0, psych: 0
+  });
+
+  useEffect(() => {
+    const fetchVisits = async () => {
+      try {
+        const res = await api.get('/reports/visit-by-spclty');
+        setVisitStats(res.data);
+      } catch (e) { console.error(e); }
+    };
+    fetchVisits();
+    const t = setInterval(fetchVisits, 60000);
+    return () => clearInterval(t);
+  }, []);
+
   useEffect(() => {
     api.get('/reports/dashboard-summary')
       .then(res => setStats(res.data))
@@ -49,12 +65,14 @@ export const DashboardPage = ({ onLogout }: any) => {
     </Link>
   );
 
-  const headerKpis = [
-    { label: 'Bed Turnover', value: stats.turnover, unit: 'รอบ/เดือน', color: 'from-violet-500 to-purple-600', icon: '🔄' },
-    { label: 'ALOS',         value: stats.alos,     unit: 'วัน',        color: 'from-sky-500 to-blue-600',     icon: '🛏️' },
-    { label: 'Top Diagnosis', unit: '',
-      value: Array.isArray(stats.topDx) && stats.topDx.length > 0 ? (stats.topDx[0] as any).icd10 : '-',
-      color: 'from-pink-500 to-rose-600', icon: '🏥' },
+
+  const visitCards = [
+    { label: 'OPD Visit',      value: visitStats.opd,     color: 'from-emerald-500 to-teal-600',   icon: '🏥' },
+    { label: 'ER Visit',       value: visitStats.er,      color: 'from-rose-500 to-red-600',       icon: '🚨' },
+    { label: 'ทันตกรรม',       value: visitStats.dent,    color: 'from-violet-500 to-purple-600',  icon: '🦷' },
+    { label: 'แพทย์แผนไทย',   value: visitStats.thaimed, color: 'from-amber-500 to-orange-500',   icon: '🌿' },
+    { label: 'กายภาพบำบัด',   value: visitStats.physio,  color: 'from-sky-500 to-blue-600',       icon: '🤸' },
+    { label: 'จิตเวช',         value: visitStats.psych,   color: 'from-pink-500 to-rose-600',      icon: '🧠' },
   ];
 
   return (
@@ -184,14 +202,17 @@ export const DashboardPage = ({ onLogout }: any) => {
         </div>
 
         <div className="px-6 pt-4 pb-0">
-          <div className="grid grid-cols-3 gap-3 mb-4">
-            {headerKpis.map((k, i) => (
-              <div key={i} className={`bg-gradient-to-br ${k.color} px-5 py-4 rounded-xl text-white shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all relative overflow-hidden`}>
-                <div className="absolute -top-3 -right-3 w-16 h-16 rounded-full bg-white/10" />
-                <p className="text-xs font-semibold uppercase tracking-wider opacity-75 mb-1">{k.icon} {k.label}</p>
-                <p className="text-2xl font-bold">
+          <div className="grid grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
+            {visitCards.map((k, i) => (
+              <div key={i} className={`bg-gradient-to-br ${k.color} px-4 py-3 rounded-xl text-white
+                shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all relative overflow-hidden`}>
+                <div className="absolute -top-3 -right-3 w-14 h-14 rounded-full bg-white/10" />
+                <p className="text-[10px] font-semibold uppercase tracking-wider opacity-75 mb-1 relative z-10">
+                  {k.icon} {k.label}
+                </p>
+                <p className="text-xl font-bold relative z-10">
                   {k.value}
-                  {k.unit && <span className="text-xs font-normal opacity-70 ml-1.5">{k.unit}</span>}
+                  <span className="text-xs font-normal opacity-70 ml-1">คน</span>
                 </p>
               </div>
             ))}

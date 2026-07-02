@@ -102,6 +102,10 @@ app.get('/api/reports/kpi-scorecard', authenticate, reportController.getKpiScore
 app.get('/api/reports/readmission',        authenticate, reportController.getReadmissionRate);
 app.get('/api/reports/readmission-detail', authenticate, reportController.getReadmissionDetail);
  
+app.get('/api/reports/ward-census',          authenticate, reportController.getWardCensus);
+app.get('/api/reports/ward-census/:ward',     authenticate, reportController.getWardCensusDetail);
+
+app.get('/api/reports/visit-by-spclty', authenticate, reportController.getVisitBySpclty);
 
 app.listen(PORT, () => console.log(`Server is running on port ${PORT}`));
 

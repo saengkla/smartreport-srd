@@ -13,6 +13,7 @@ import { Bell } from 'lucide-react';
 import { KpiScorecard } from '../components/dashboard/KpiScorecard';
 import RevenueCenter from './RevenueCenter';
 import { ReadmissionDashboard } from './ReadmissionDashboard';
+import { WardCensusDashboard } from './WardCensusDashboard';
 interface ChartSummary {
   completed: number;
   pending: number;
@@ -64,7 +65,7 @@ export const DashboardHome = () => {
   const [modal, setModal] = useState<{ open: boolean; type: 'opd' | 'ipd' }>({ open: false, type: 'opd' });
   const [showChartModal, setShowChartModal] = useState(false);
   const [dateRange, setDateRange] = useState(getDefaultRange());
-  const [activeView, setActiveView] = useState<'dashboard' | 'scorecard' | 'revenue' | 'readmission'>('dashboard');
+  const [activeView, setActiveView] = useState<'dashboard' | 'scorecard' | 'revenue' | 'readmission' | 'ward'>('dashboard');
 
   // ---- Fetch ----
   const fetchData = async () => {
@@ -166,7 +167,7 @@ export const DashboardHome = () => {
 
   return (
     <div className="p-6 space-y-4">
-      {/* ===== 1. Notification Bar — Chart ค้างเกิน 7 วัน ===== */}
+      {/* ===== 1. Notification Bar — Chart ค้างเกิน 7 วัน ===== */} 
       {overdueCount > 0 && (
         <div className="flex items-center gap-3 px-5 py-3 rounded-xl border
           bg-amber-50 border-amber-300 text-amber-800 text-sm font-medium shadow-sm">
@@ -182,14 +183,14 @@ export const DashboardHome = () => {
           </button>
         </div>
       )}
-
       {/* ===== Toggle View Buttons (แสดงเสมอ) ===== */}
-      <div className="flex gap-2 bg-white rounded-xl border border-slate-200 p-1 shadow-sm w-fit">
+      <div className="flex flex-wrap gap-2 bg-white rounded-xl border border-slate-200 p-1 shadow-sm"> 
         {[
           { key: 'dashboard', label: '📊 Dashboard' },
           { key: 'scorecard', label: '🎯 KPI Scorecard' },
           { key: 'revenue', label: '💰 Revenue Center' },
           { key: 'readmission', label: '⚠️ Readmission' },
+          { key: 'ward', label: '🛏️ Ward Census' }, 
         ].map(t => (
           <button key={t.key} onClick={() => setActiveView(t.key as any)}
             className={`px-4 py-2 rounded-lg text-sm font-medium transition-all
@@ -202,9 +203,11 @@ export const DashboardHome = () => {
       </div>
 
       {/* ===== Conditional Rendering ตาม activeView ===== */}
-      {activeView === 'readmission' ? (
+   {activeView === 'ward' ? (
+  <WardCensusDashboard />
+) : activeView === 'readmission' ? (
   <ReadmissionDashboard />
-) : activeView === 'revenue' ? (        // ✅ ต้องมี ) ปิดก่อนตรงนี้
+) : activeView === 'revenue' ? (   
   <RevenueCenter />
 ) : activeView === 'scorecard' ? (
   <KpiScorecard />
