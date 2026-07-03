@@ -183,7 +183,7 @@ export const DashboardHome = () => {
             ดูรายละเอียด
           </button>
         </div>
-      )}
+      )} 
       {/* ===== Toggle View Buttons (แสดงเสมอ) ===== */}
       <div className="flex flex-wrap gap-2 bg-white rounded-xl border border-slate-200 p-1 shadow-sm"> 
         {[
@@ -398,7 +398,7 @@ export const DashboardHome = () => {
                 ))}
               </div>
               <div className="mt-2.5 pt-2 border-t border-white/20 flex justify-between items-center relative z-10">
-                <span className="text-xs opacity-75">ครองเตียง</span>
+                <span className="text-xs opacity-75">ครองเตียง%</span>
                 <span className="text-xl font-bold">{stats.occupancy}%</span>
               </div>
               <p className="text-[10px] opacity-50 mt-1.5 text-right relative z-10">คลิกเพื่อดูรายชื่อ →</p>
