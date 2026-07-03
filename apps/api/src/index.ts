@@ -107,5 +107,7 @@ app.get('/api/reports/ward-census/:ward',     authenticate, reportController.get
 
 app.get('/api/reports/visit-by-spclty', authenticate, reportController.getVisitBySpclty);
 
+app.get('/api/reports/dc-list', authenticate, reportController.getDcList);
+
 app.listen(PORT, () => console.log(`Server is running on port ${PORT}`));
 

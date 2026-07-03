@@ -32,6 +32,7 @@ interface DashboardStats {
   alos: number;
   turnover: number;
   appointments: number;
+  dcCount: number;
   refer: { ref_opd: number; ref_ipd: number; ref_lr: number; ref_dent: number };
   er: { er_emergency_level: number; cnt: number; type: string }[];
   chartSummary: ChartSummary;
@@ -56,7 +57,7 @@ export const DashboardHome = () => {
   const [stats, setStats] = useState<DashboardStats>({
     opVisit: 0, admit: 0, cmi: 0, cmiMonth: '',
     census: 0, occupancy: 0, erVisit: 0,
-    alos: 0, turnover: 0, appointments: 0,
+    alos: 0, turnover: 0, appointments: 0, dcCount: 0,
     refer: { ref_opd: 0, ref_ipd: 0, ref_lr: 0, ref_dent: 0 },
     er: [],
     chartSummary: { completed: 0, pending: 0, total: 0, percentage: 0 }
@@ -383,9 +384,10 @@ export const DashboardHome = () => {
               </h3>
               <div className="space-y-1.5 relative z-10">
                 {[
-                  { label: 'รับใหม่วันนี้', value: stats.admit, unit: 'คน' },
-                  { label: 'Admit อยู่ (Census)', value: stats.census, unit: 'คน' },
-                  { label: 'เตียงว่าง', value: Math.max(0, 30 - Number(stats.census)), unit: 'เตียง' },
+                  { label: 'รับใหม่วันนี้',        value: stats.admit,                              unit: 'คน' },
+                  { label: 'D/C วันนี้',            value: stats.dcCount,                            unit: 'คน' },
+                  { label: 'Admit อยู่ (Census)',    value: stats.census,                             unit: 'คน' },
+                  { label: 'เตียงว่าง',             value: Math.max(0, 30 - Number(stats.census)),   unit: 'เตียง' },
                 ].map(item => (
                   <div key={item.label} className="flex justify-between items-center">
                     <span className="text-xs opacity-75">{item.label}</span>

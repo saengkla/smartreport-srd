@@ -722,3 +722,36 @@ export const getVisitBySpclty = async () => {
     return { opd: 0, er: 0, dent: 0, thaimed: 0, physio: 0, psych: 0 };
   }
 };
+
+export const getDcPatientList = async () => {
+  try {
+    const conn = await getHosxpConn();
+    const [rows]: any = await conn.query(`
+      SELECT 
+        CONCAT(LEFT(i.hn, 2), '***', RIGHT(i.hn, 2)) as hn,
+        CONCAT(p.pname,
+          SUBSTRING(p.fname, 1, 2), '***',
+          ' ',
+          SUBSTRING(p.lname, 1, 2), '***'
+        ) as fullname,
+        p.sex,
+        TIMESTAMPDIFF(YEAR, p.birthday, CURDATE()) as age,
+        d.icd10,
+        i.pttype,
+        i.ward,
+        DATE_FORMAT(DATE_ADD(i.regdate, INTERVAL 543 YEAR), '%d/%m/%Y') as regdate,
+        DATE_FORMAT(DATE_ADD(i.dchdate, INTERVAL 543 YEAR), '%d/%m/%Y') as dchdate,
+        DATEDIFF(i.dchdate, i.regdate) as los
+      FROM ipt i
+      LEFT JOIN patient p ON i.hn = p.hn
+      LEFT JOIN iptdiag d ON i.an = d.an AND d.diagtype = '1'
+      WHERE i.dchdate = CURDATE()
+        AND i.dchtype NOT IN ('8', '9')
+      ORDER BY i.dchdate DESC
+    `);
+    return rows;
+  } catch (error) {
+    console.error("DC List Error:", error);
+    return [];
+  }
+};

@@ -93,6 +93,7 @@ export const getDashboardSummary = async (req: Request, res: Response) => {
     const cmiData = await hospitalService.getMonthlyCMI();
     const kpi = await hospitalService.getKpiMetrics();
     const clinicalData = await hospitalService.getReferAndErStats();
+    const dcData       = await hospitalService.getDcPatientList();
 
     res.json({
       opVisit: data.opd,
@@ -104,6 +105,7 @@ export const getDashboardSummary = async (req: Request, res: Response) => {
       alos: kpi.alos,
       topDx: kpi.topDx,
       occupancy: data.occupancy,
+      dcCount: dcData.length,
       erVisit: clinicalData.er.reduce((sum: number, e: { cnt: number }) => sum + Number(e.cnt), 0),
       refer: clinicalData.refer,
       er: clinicalData.er,
@@ -280,4 +282,13 @@ export const getVisitBySpclty = async (req: Request, res: Response) => {
   }
 };
 
+ 
+export const getDcList = async (req: Request, res: Response) => {
+  try {
+    const data = await hospitalService.getDcPatientList();
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({ error: 'ดึงข้อมูล D/C ไม่ได้' });
+  }
+};
  

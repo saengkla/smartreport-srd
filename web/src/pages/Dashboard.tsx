@@ -67,7 +67,7 @@ export const DashboardPage = ({ onLogout }: any) => {
 
 
   const visitCards = [
-    { label: 'OPD Visit',      value: visitStats.opd,     color: 'from-emerald-500 to-teal-600',   icon: '🏥' },
+    { label: 'อายุรกรรม',      value: visitStats.opd,     color: 'from-emerald-500 to-teal-600',   icon: '🏥' },
     { label: 'ER Visit',       value: visitStats.er,      color: 'from-rose-500 to-red-600',       icon: '🚨' },
     { label: 'ทันตกรรม',       value: visitStats.dent,    color: 'from-violet-500 to-purple-600',  icon: '🦷' },
     { label: 'แพทย์แผนไทย',   value: visitStats.thaimed, color: 'from-amber-500 to-orange-500',   icon: '🌿' },
