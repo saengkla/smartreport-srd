@@ -109,5 +109,7 @@ app.get('/api/reports/visit-by-spclty', authenticate, reportController.getVisitB
 
 app.get('/api/reports/dc-list', authenticate, reportController.getDcList);
 
+app.get('/api/reports/referout-list', authenticate, reportController.getReferOutList);
+
 app.listen(PORT, () => console.log(`Server is running on port ${PORT}`));
 

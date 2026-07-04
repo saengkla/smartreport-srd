@@ -14,6 +14,7 @@ import { KpiScorecard } from '../components/dashboard/KpiScorecard';
 import RevenueCenter from './RevenueCenter';
 import { ReadmissionDashboard } from './ReadmissionDashboard';
 import { WardCensusDashboard } from './WardCensusDashboard';
+import { ReferOutModal } from '../components/dashboard/ReferOutModal';
 interface ChartSummary {
   completed: number;
   pending: number;
@@ -65,6 +66,7 @@ export const DashboardHome = () => {
 
   const [modal, setModal] = useState<{ open: boolean; type: 'opd' | 'ipd' }>({ open: false, type: 'opd' });
   const [showChartModal, setShowChartModal] = useState(false);
+  const [showReferModal, setShowReferModal] = useState(false);
   const [dateRange, setDateRange] = useState(getDefaultRange());
   const [activeView, setActiveView] = useState<'dashboard' | 'scorecard' | 'revenue' | 'readmission' | 'ward'>('dashboard');
 
@@ -395,7 +397,7 @@ export const DashboardHome = () => {
                       {item.value} <span className="text-xs font-normal ml-0.5">{item.unit}</span>
                     </span>
                   </div>
-                ))}
+                ))} 
               </div>
               <div className="mt-2.5 pt-2 border-t border-white/20 flex justify-between items-center relative z-10">
                 <span className="text-xs opacity-75">ครองเตียง%</span>
@@ -406,7 +408,9 @@ export const DashboardHome = () => {
 
             {/* กล่องที่ 2 — Refer Out Summary */}
             <div className="bg-gradient-to-br from-teal-500 to-cyan-600 p-4 rounded-xl text-white shadow-md
-              flex flex-col justify-between min-h-[170px] relative overflow-hidden">
+              flex flex-col justify-between min-h-[170px] relative overflow-hidden
+              cursor-pointer hover:shadow-lg hover:-translate-y-0.5 transition-all"
+              onClick={() => setShowReferModal(true)}>
               <div className="absolute -top-4 -right-4 w-20 h-20 rounded-full bg-white/10" />
               <h3 className="text-xs font-semibold mb-2 uppercase tracking-wider opacity-80 relative z-10">
                 Refer Out Summary
@@ -422,8 +426,9 @@ export const DashboardHome = () => {
                     <p className="text-[10px] opacity-75 uppercase tracking-wider mb-0.5">{item.label}</p>
                     <p className="text-xl font-bold">{item.value}</p>
                   </div>
-                ))}
+                ))} 
               </div>
+              <p className="text-[10px] opacity-50 mt-1.5 text-right relative z-10">คลิกเพื่อดูรายละเอียด →</p>
             </div>
 
             {/* กล่องที่ 3 — สรุป Chart Goal Progress */}
@@ -493,6 +498,9 @@ export const DashboardHome = () => {
             <ChartSummaryModal onClose={() => setShowChartModal(false)} />
           )}
         </>
+      )}
+      {showReferModal && (
+        <ReferOutModal onClose={() => setShowReferModal(false)} />
       )}
     </div>
   );

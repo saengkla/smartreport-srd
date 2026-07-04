@@ -755,3 +755,34 @@ export const getDcPatientList = async () => {
     return [];
   }
 };
+
+export const getReferOutList = async () => {
+  try {
+    const conn = await getHosxpConn();
+    const [rows]: any = await conn.query(`
+      SELECT
+        CONCAT(LEFT(r.hn, 2), '***', RIGHT(r.hn, 2)) as hn,
+        CONCAT(p.pname, SUBSTRING(p.fname,1,2), '***', ' ', SUBSTRING(p.lname,1,2), '***') as fullname,
+        DATE_FORMAT(DATE_ADD(r.refer_date, INTERVAL 543 YEAR), '%d/%m/%Y') as refer_date,
+        r.refer_number,
+        d.name as doctor_name,
+        r.pdx,
+        r.refer_point,
+        r.department,
+        r.accept_point,
+        r.refer_hospcode,
+        h.name as hosp_name,
+        r.referout_type_id
+      FROM referout r
+      LEFT JOIN hospcode h ON r.refer_hospcode = h.hospcode
+      LEFT JOIN patient p ON p.hn = r.hn
+      LEFT JOIN doctor d ON d.code = r.doctor
+      WHERE r.refer_date = CURDATE()
+      ORDER BY r.refer_date DESC, r.refer_time DESC
+    `);
+    return rows;
+  } catch (error) {
+    console.error("ReferOut List Error:", error);
+    return [];
+  }
+};

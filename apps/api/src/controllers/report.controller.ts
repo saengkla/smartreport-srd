@@ -291,4 +291,13 @@ export const getDcList = async (req: Request, res: Response) => {
     res.status(500).json({ error: 'ดึงข้อมูล D/C ไม่ได้' });
   }
 };
+
+export const getReferOutList = async (req: Request, res: Response) => {
+  try {
+    const data = await hospitalService.getReferOutList();
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({ error: 'ดึงข้อมูล Refer Out ไม่ได้' });
+  }
+};
  
