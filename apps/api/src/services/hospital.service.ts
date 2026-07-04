@@ -129,13 +129,14 @@ export const getReferAndErStats = async () => {
     const conn = await getHosxpConn();
 
     const [refer]: any = await conn.query(`
-      SELECT 
-        SUM(CASE WHEN department = 'OPD' THEN 1 ELSE 0 END) as ref_opd,
-        SUM(CASE WHEN department = 'IPD' THEN 1 ELSE 0 END) as ref_ipd,
-        SUM(CASE WHEN department = 'LR' THEN 1 ELSE 0 END) as ref_lr,
-        SUM(CASE WHEN department = 'DENT' THEN 1 ELSE 0 END) as ref_dent
-      FROM referout WHERE refer_date = CURDATE()
-    `);
+  SELECT 
+    SUM(CASE WHEN refer_point = 'OPD'  THEN 1 ELSE 0 END) as ref_opd,
+    SUM(CASE WHEN refer_point = 'IPD'  THEN 1 ELSE 0 END) as ref_ipd,
+    SUM(CASE WHEN refer_point = 'LR'   THEN 1 ELSE 0 END) as ref_lr,
+    SUM(CASE WHEN refer_point = 'DENT' THEN 1 ELSE 0 END) as ref_dent,
+    SUM(CASE WHEN refer_point = 'ER'   THEN 1 ELSE 0 END) as ref_er
+  FROM referout WHERE refer_date = CURDATE()
+`);
 
     const [er]: any = await conn.query(`
       SELECT 

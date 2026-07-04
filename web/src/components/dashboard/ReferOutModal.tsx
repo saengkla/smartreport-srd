@@ -22,12 +22,12 @@ interface Props {
 }
 
 const TABS = [
-  { key: 'ALL',  label: 'ทั้งหมด',   icon: '📋' },
-  { key: 'OPD',  label: 'OPD',        icon: '🏥' },
-  { key: 'ER',   label: 'ER',         icon: '🚨' },
-  { key: 'IPD',  label: 'IPD',        icon: '🛏️' },
-  { key: 'LR',   label: 'LR',         icon: '🤱' },
-  { key: 'DENT', label: 'ทันตกรรม',  icon: '🦷' },
+  { key: 'ALL',  label: 'ทั้งหมด',  icon: '📋' },
+  { key: 'OPD',  label: 'OPD',       icon: '🏥' },
+  { key: 'ER',   label: 'ER',        icon: '🚨' },
+  { key: 'IPD',  label: 'IPD',       icon: '🛏️' },
+  { key: 'LR',   label: 'LR',        icon: '🤱' },
+  { key: 'DENT', label: 'ทันตกรรม', icon: '🦷' },
 ];
 
 const pointBadge = (point: string) => {
@@ -55,7 +55,7 @@ export const ReferOutModal = ({ onClose }: Props) => {
   }, []);
 
   const filtered = data
-  .filter(r => activeTab === 'ALL' || r.department === activeTab)  
+  .filter(r => activeTab === 'ALL' || r.refer_point === activeTab)
   .filter(r =>
     r.hn.includes(search) ||
     r.fullname.toLowerCase().includes(search.toLowerCase()) ||
@@ -63,10 +63,9 @@ export const ReferOutModal = ({ onClose }: Props) => {
     (r.hosp_name || '').toLowerCase().includes(search.toLowerCase())
   );
 
-  // นับแต่ละ Tab
-  const countTab = (key: string) => key === 'ALL'
+const countTab = (key: string) => key === 'ALL'
   ? data.length
-  : data.filter(r => r.department === key).length;  
+  : data.filter(r => r.refer_point === key).length; 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4"

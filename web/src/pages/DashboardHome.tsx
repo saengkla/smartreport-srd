@@ -34,7 +34,7 @@ interface DashboardStats {
   turnover: number;
   appointments: number;
   dcCount: number;
-  refer: { ref_opd: number; ref_ipd: number; ref_lr: number; ref_dent: number };
+ refer: { ref_opd: number; ref_ipd: number; ref_lr: number; ref_dent: number; ref_er: number };
   er: { er_emergency_level: number; cnt: number; type: string }[];
   chartSummary: ChartSummary;
   monthName?: string;
@@ -59,7 +59,7 @@ export const DashboardHome = () => {
     opVisit: 0, admit: 0, cmi: 0, cmiMonth: '',
     census: 0, occupancy: 0, erVisit: 0,
     alos: 0, turnover: 0, appointments: 0, dcCount: 0,
-    refer: { ref_opd: 0, ref_ipd: 0, ref_lr: 0, ref_dent: 0 },
+    refer: { ref_opd: 0, ref_ipd: 0, ref_lr: 0, ref_dent: 0, ref_er: 0 },
     er: [],
     chartSummary: { completed: 0, pending: 0, total: 0, percentage: 0 }
   });
@@ -175,7 +175,7 @@ export const DashboardHome = () => {
         <div className="flex items-center gap-3 px-5 py-3 rounded-xl border
           bg-amber-50 border-amber-300 text-amber-800 text-sm font-medium shadow-sm">
           <Bell size={18} className="shrink-0 text-amber-500" />
-          <span>
+          <span> 
             ⚠️ มี <strong>{overdueCount} เคส</strong> ที่ยังไม่สรุป Chart เดือนที่ผ่านมา
             — กรุณาตรวจสอบและดำเนินการ
           </span>
@@ -226,7 +226,7 @@ export const DashboardHome = () => {
               <KPICard title="รับ Admit ตึกผู้ป่วยใน วันนี้" value={stats.admit}
                 unit="คน" status="good" trend="คลิกเพื่อดูรายชื่อ" />
             </div>
-            <KPICard
+            <KPICard 
               title="CMI เดือนที่แล้ว" value={stats.cmi}
               unit="มาตรฐาน >= 0.6"
               status={Number(stats.cmi) >= 0.6 ? 'good' : 'danger'}
@@ -419,6 +419,7 @@ export const DashboardHome = () => {
                 {[
                   { label: 'OPD', value: stats.refer?.ref_opd || 0 },
                   { label: 'IPD', value: stats.refer?.ref_ipd || 0 },
+                   { label: 'ER',   value: stats.refer?.ref_er   || 0 },
                   { label: 'LR', value: stats.refer?.ref_lr || 0 },
                   { label: 'Dent', value: stats.refer?.ref_dent || 0 },
                 ].map(item => (
