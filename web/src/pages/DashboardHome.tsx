@@ -83,16 +83,15 @@ export const DashboardHome = () => {
       ]);
       setStats({ ...summary.data, chartSummary: chartSummary.data });
       setMonthlyTable(monthly.data);
-
-      const admitData = (monthly.data as any[])
-        .slice().reverse()
+      const admitData = (monthly.data as any[]) 
+        .slice().reverse() 
         .map((r: any) => ({ month: r.month_label, admit: Number(r.an_count) }));
       setAdmitTrend(admitData);
     } catch (error) {
       console.error('ดึงข้อมูลไม่สำเร็จ:', error);
     }
   };
-
+ 
   useEffect(() => {
     fetchData();
   }, [dateRange.start, dateRange.end]);
@@ -185,7 +184,7 @@ export const DashboardHome = () => {
             ดูรายละเอียด
           </button>
         </div>
-      )} 
+      )}  
       {/* ===== Toggle View Buttons (แสดงเสมอ) ===== */}
       <div className="flex flex-wrap gap-2 bg-white rounded-xl border border-slate-200 p-1 shadow-sm"> 
         {[
@@ -353,21 +352,50 @@ export const DashboardHome = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {monthlyTable.map((row: any, index: number) => (
-                    <tr key={index} className="border-b hover:bg-gray-50">
-                      <td className="p-4 text-center">{row.month_label}</td>
-                      <td className="p-4 text-center">{row.an_count}</td>
-                      <td className="p-4 text-center">{row.total_days}</td>
-                      <td className={`p-4 text-center font-bold ${row.occupancy_rate >= 100 ? 'text-red-600' : 'text-blue-600'}`}>
-                        {row.occupancy_rate}%
-                      </td>
-                      <td className={`p-4 text-center font-bold ${row.cmi <= 0.60 ? 'text-red-600' : 'text-blue-600'}`}>
-                        {row.cmi}
-                      </td>
-                      <td className="p-4 text-center">{row.total_rw}</td>
-                    </tr>
-                  ))}
-                </tbody>
+  {monthlyTable.map((row: any, index: number) => {
+    // เช็คว่าแถวนี้คือเดือนปัจจุบัน (index 0 คือเดือนล่าสุด)
+    const isCurrentMonth = index === 0;
+
+    return (
+      <tr 
+        key={index} 
+        className={`border-b hover:bg-gray-50 ${isCurrentMonth ? "bg-blue-50" : ""}`}
+      >
+        <td className="p-4 text-center font-medium">{row.month_label}</td>
+        
+        {/* คอลัมน์ AN */}
+        <td className="p-4 text-center">
+          <div className="font-bold">{row.an_count}</div>
+          {isCurrentMonth && stats.census > 0 && (
+            <div className="text-[10px] text-blue-600 font-semibold">
+              (+{stats.census} กำลังรักษา)
+            </div>
+          )}
+        </td>
+
+        {/* คอลัมน์ วันนอน: ปรับให้โชว์ข้อมูลกำลังสะสมถ้าเป็นเดือนปัจจุบัน */}
+        <td className="p-4 text-center">
+          <div className="font-bold">{row.total_days}</div>
+          {isCurrentMonth && (
+            <div className="text-[10px] text-gray-500 italic">
+              (สะสมรวมปัจจุบัน)
+            </div>
+          )}
+        </td>
+        
+        <td className={`p-4 text-center font-bold ${row.occupancy_rate >= 100 ? 'text-red-600' : 'text-blue-600'}`}>
+          {row.occupancy_rate}%
+        </td>
+        
+        <td className={`p-4 text-center font-bold ${row.cmi <= 0.60 ? 'text-red-600' : 'text-blue-600'}`}>
+          {row.cmi}
+        </td>
+        
+        <td className="p-4 text-center">{row.total_rw}</td>
+      </tr>
+    );
+  })}
+</tbody>
               </table>
             </div>
           </div>

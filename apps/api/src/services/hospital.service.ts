@@ -71,22 +71,22 @@ export const getCmiTrendData = async () => {
 // ใน hospital.service.ts
 export const getMonthlyReportData = async (dateStart?: string, dateEnd?: string) => {
   const whereClause = dateStart && dateEnd
-    ? `WHERE a.regdate BETWEEN '${dateStart}' AND '${dateEnd}'`
-    : `WHERE a.regdate >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)`;
+    ? `WHERE r.datedsc BETWEEN '${dateStart}' AND '${dateEnd}'` // เปลี่ยนเป็นกรองตามวันที่จำหน่าย/สรุป
+    : `WHERE r.datedsc >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)`;
 
   const result: any[] = await prismaHOSxP.$queryRawUnsafe(`
     SELECT 
-      DATE_FORMAT(a.regdate, '%b %Y') as month_label,
-      COUNT(r.an) as an_count, -- เปลี่ยนจาก a.an เป็น r.an เพื่อให้นับเฉพาะเคสที่อยู่ในตาราง DRG (สรุป Chart แล้ว)
-      SUM(DATEDIFF(r.datedsc, a.regdate)) as total_days, -- ใช้ datedsc ตรงๆ เพราะเคสสรุปแล้วต้องมีวันที่จำหน่าย
-      ROUND((SUM(DATEDIFF(r.datedsc, a.regdate)) / (DAY(LAST_DAY(a.regdate)) * 30)) * 100, 2) as occupancy_rate,
+      DATE_FORMAT(r.datedsc, '%b %Y') as month_label,
+      COUNT(r.an) as an_count,
+      SUM(DATEDIFF(r.datedsc, a.regdate)) as total_days,
+      ROUND((SUM(DATEDIFF(r.datedsc, a.regdate)) / (DAY(LAST_DAY(r.datedsc)) * 30)) * 100, 2) as occupancy_rate,
       ROUND(SUM(r.adjrw) / COUNT(r.an), 2) as cmi,
       ROUND(SUM(r.adjrw), 2) as total_rw
-    FROM an_stat a
-    INNER JOIN ipt_drg_result r ON a.an = r.an -- ใช้ INNER JOIN เพื่อกรองเอาเฉพาะเคสที่สรุป Chart แล้วเท่านั้น
+    FROM ipt_drg_result r
+    INNER JOIN an_stat a ON r.an = a.an
     ${whereClause}
-    GROUP BY YEAR(a.regdate), MONTH(a.regdate)
-    ORDER BY YEAR(a.regdate) DESC, MONTH(a.regdate) DESC
+    GROUP BY YEAR(r.datedsc), MONTH(r.datedsc)
+    ORDER BY YEAR(r.datedsc) DESC, MONTH(r.datedsc) DESC
   `);
   
   return result;
