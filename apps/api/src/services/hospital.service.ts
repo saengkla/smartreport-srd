@@ -70,26 +70,23 @@ export const getCmiTrendData = async () => {
 };
 // ใน hospital.service.ts
 export const getMonthlyReportData = async (dateStart?: string, dateEnd?: string) => {
-  // หากไม่มี dateStart/End ให้กำหนดช่วงเวลา 6 เดือนย้อนหลัง
   const whereClause = dateStart && dateEnd
     ? `WHERE a.regdate BETWEEN '${dateStart}' AND '${dateEnd}'`
     : `WHERE a.regdate >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)`;
 
   const result: any[] = await prismaHOSxP.$queryRawUnsafe(`
     SELECT 
-      DATE_FORMAT(a.regdate, '%Y-%m') as month_key,
       DATE_FORMAT(a.regdate, '%b %Y') as month_label,
-      COUNT(a.an) as an_count,
-      SUM(DATEDIFF(IFNULL(r.datedsc, CURDATE()), a.regdate)) as total_days,
-      -- การคำนวณครองเตียง (สมมติว่ามี 30 เตียง ให้เปลี่ยน 30 เป็นจำนวนเตียงจริงของคุณ)
-      ROUND((SUM(DATEDIFF(IFNULL(r.datedsc, CURDATE()), a.regdate)) / (DAY(LAST_DAY(a.regdate)) * 30)) * 100, 2) as occupancy_rate,
-      ROUND(SUM(IFNULL(r.adjrw, 0)) / COUNT(a.an), 2) as cmi,
-      ROUND(SUM(IFNULL(r.adjrw, 0)), 2) as total_rw
+      COUNT(r.an) as an_count, -- เปลี่ยนจาก a.an เป็น r.an เพื่อให้นับเฉพาะเคสที่อยู่ในตาราง DRG (สรุป Chart แล้ว)
+      SUM(DATEDIFF(r.datedsc, a.regdate)) as total_days, -- ใช้ datedsc ตรงๆ เพราะเคสสรุปแล้วต้องมีวันที่จำหน่าย
+      ROUND((SUM(DATEDIFF(r.datedsc, a.regdate)) / (DAY(LAST_DAY(a.regdate)) * 30)) * 100, 2) as occupancy_rate,
+      ROUND(SUM(r.adjrw) / COUNT(r.an), 2) as cmi,
+      ROUND(SUM(r.adjrw), 2) as total_rw
     FROM an_stat a
-    LEFT JOIN ipt_drg_result r ON a.an = r.an
+    INNER JOIN ipt_drg_result r ON a.an = r.an -- ใช้ INNER JOIN เพื่อกรองเอาเฉพาะเคสที่สรุป Chart แล้วเท่านั้น
     ${whereClause}
-    GROUP BY month_key, month_label
-    ORDER BY month_key DESC
+    GROUP BY YEAR(a.regdate), MONTH(a.regdate)
+    ORDER BY YEAR(a.regdate) DESC, MONTH(a.regdate) DESC
   `);
   
   return result;
