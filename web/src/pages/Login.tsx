@@ -33,19 +33,19 @@ export const LoginPage = ({ onLoginSuccess }: any) => {
       setLoading(false);
     }
   };
-
+ 
   return (
     <div className="min-h-screen bg-smart-bg flex items-center justify-center p-4 font-sans">
       <div className="max-w-md w-full bg-white rounded-3xl shadow-xl border border-smart-border overflow-hidden">
-        {/* Header Section */}
+        {/* Header Section */} 
         <div className="bg-smart-green p-10 text-white text-center">
-          <div className="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-4 backdrop-blur-md">
-            <span className="text-3xl font-black">S</span>
+          <div className="w-20 h-20 rounded-full overflow-hidden mx-auto mb-4 border-4 border-white/30 shadow-lg">
+            <img src="/logo-changAI.png" alt="โรงพยาบาลสิรินธร" className="w-full h-full object-cover" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight">SMART REPORT</h1>
           <p className="text-green-100 text-sm opacity-80">ระบบวิเคราะห์ข้อมูลโรงพยาบาล</p>
         </div>
-
+ 
         {/* Form Section */}
         <form onSubmit={handleLogin} className="p-8 space-y-5">
           {error && (
@@ -93,8 +93,20 @@ export const LoginPage = ({ onLoginSuccess }: any) => {
           </button>
         </form>
         
-        <div className="pb-8 text-center">
+        <div className="pb-6 text-center space-y-1">
           <p className="text-gray-400 text-[10px]">Internal Use Only • Version 1.0.0</p>
+          <p className="text-gray-400 text-[10px]">
+            © โรงพยาบาลสิรินธร
+          </p>
+          <p className="text-gray-400 text-[10px]">
+            Dev By{' '}
+            <a
+              href="mailto:varawut-sirin@moph.go.th"
+              className="text-teal-500 hover:text-teal-600 hover:underline transition-colors"
+            >
+              Varawut Saengkla
+            </a>
+          </p>
         </div>
       </div>
     </div>
