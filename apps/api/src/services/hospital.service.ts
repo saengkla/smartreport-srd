@@ -70,24 +70,28 @@ export const getCmiTrendData = async () => {
 };
 // ใน hospital.service.ts
 export const getMonthlyReportData = async (dateStart?: string, dateEnd?: string) => {
+  // หากไม่มี dateStart/End ให้กำหนดช่วงเวลา 6 เดือนย้อนหลัง
   const whereClause = dateStart && dateEnd
-    ? `WHERE r.datedsc BETWEEN '${dateStart}' AND '${dateEnd}'`
-    : `WHERE r.datedsc >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)`;
+    ? `WHERE a.regdate BETWEEN '${dateStart}' AND '${dateEnd}'`
+    : `WHERE a.regdate >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)`;
 
   const result: any[] = await prismaHOSxP.$queryRawUnsafe(`
     SELECT 
-      DATE_FORMAT(r.datedsc, '%b %Y') as month_label,
-      COUNT(r.an) as an_count,
-      SUM(a.admdate) as total_days,
-      ROUND((SUM(a.admdate) / (DAY(LAST_DAY(r.datedsc)) * 30)) * 100, 2) as occupancy_rate,
-      ROUND(SUM(r.adjrw) / COUNT(r.an), 2) as cmi,
-      ROUND(SUM(r.adjrw), 2) as total_rw
-    FROM ipt_drg_result r
-    LEFT JOIN an_stat a ON r.an = a.an
+      DATE_FORMAT(a.regdate, '%Y-%m') as month_key,
+      DATE_FORMAT(a.regdate, '%b %Y') as month_label,
+      COUNT(a.an) as an_count,
+      SUM(DATEDIFF(IFNULL(r.datedsc, CURDATE()), a.regdate)) as total_days,
+      -- การคำนวณครองเตียง (สมมติว่ามี 30 เตียง ให้เปลี่ยน 30 เป็นจำนวนเตียงจริงของคุณ)
+      ROUND((SUM(DATEDIFF(IFNULL(r.datedsc, CURDATE()), a.regdate)) / (DAY(LAST_DAY(a.regdate)) * 30)) * 100, 2) as occupancy_rate,
+      ROUND(SUM(IFNULL(r.adjrw, 0)) / COUNT(a.an), 2) as cmi,
+      ROUND(SUM(IFNULL(r.adjrw, 0)), 2) as total_rw
+    FROM an_stat a
+    LEFT JOIN ipt_drg_result r ON a.an = r.an
     ${whereClause}
-    GROUP BY YEAR(r.datedsc), MONTH(r.datedsc)
-    ORDER BY YEAR(r.datedsc) DESC, MONTH(r.datedsc) DESC
+    GROUP BY month_key, month_label
+    ORDER BY month_key DESC
   `);
+  
   return result;
 };
 
