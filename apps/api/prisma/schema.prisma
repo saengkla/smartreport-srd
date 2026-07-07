@@ -42,3 +42,9 @@ model user {
 
   @@index([departmentId], map: "User_departmentId_fkey")
 }
+
+model site_stats {
+  id          Int      @id @default(autoincrement())
+  visit_date  DateTime @unique @db.Date
+  visit_count Int      @default(1)
+}

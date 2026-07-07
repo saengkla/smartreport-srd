@@ -80,7 +80,7 @@ export const getMonthlyReportData = async (dateStart?: string, dateEnd?: string)
       COUNT(r.an) as an_count,
       SUM(DATEDIFF(r.datedsc, a.regdate)) as total_days,
       ROUND((SUM(DATEDIFF(r.datedsc, a.regdate)) / (DAY(LAST_DAY(r.datedsc)) * 30)) * 100, 2) as occupancy_rate,
-      ROUND(SUM(r.adjrw) / COUNT(r.an), 2) as cmi,
+      ROUND(SUM(r.adjrw) / COUNT(r.an), 3) as cmi,
       ROUND(SUM(r.adjrw), 2) as total_rw
     FROM ipt_drg_result r
     INNER JOIN an_stat a ON r.an = a.an

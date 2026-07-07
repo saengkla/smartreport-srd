@@ -381,14 +381,24 @@ export const DashboardHome = () => {
               (สะสมรวมปัจจุบัน)
             </div>
           )}
-        </td>
+        </td> 
         
         <td className={`p-4 text-center font-bold ${row.occupancy_rate >= 100 ? 'text-red-600' : 'text-blue-600'}`}>
           {row.occupancy_rate}%
         </td>
         
         <td className={`p-4 text-center font-bold ${row.cmi <= 0.60 ? 'text-red-600' : 'text-blue-600'}`}>
-          {row.cmi}
+          {(() => {
+            // 1. แปลงค่าเป็นตัวเลข (เผื่อกรณีเป็น String มาจาก DB)
+            const rawCmi = typeof row.cmi === 'string' ? parseFloat(row.cmi) : row.cmi;
+            
+            // 2. ถ้าต้องการ 0.685 ให้คูณ 1000 แล้วปัดเศษทิ้งด้วย floor แล้วหาร 1000 กลับ
+            // วิธีนี้จะบังคับให้มันโชว์ทศนิยม 3 ตำแหน่งตามต้องการ
+            const displayValue = Math.floor(rawCmi * 1000) / 1000;
+            
+            // 3. ใช้ .toFixed(3) เพื่อให้มันแสดงเลข 0 ต่อท้ายให้ครบ 3 ตำแหน่งเสมอ
+            return displayValue.toFixed(3); 
+          })()}
         </td>
         
         <td className="p-4 text-center">{row.total_rw}</td>
