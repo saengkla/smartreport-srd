@@ -41,13 +41,19 @@ interface DashboardStats {
 }
 
 // ---- Date Range Picker ----
+const formatLocalDate = (d: Date) => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
 const getDefaultRange = () => {
   const now = new Date();
-  const firstDay = new Date(now.getFullYear(), now.getMonth() - 5, 1);
+  const firstDay = new Date(now.getFullYear(), now.getMonth() - 6, 1);
   const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
   return {
-    start: firstDay.toISOString().split('T')[0],
-    end: lastDay.toISOString().split('T')[0],
+    start: formatLocalDate(firstDay),
+    end: formatLocalDate(lastDay),
   };
 };
 
@@ -323,7 +329,7 @@ export const DashboardHome = () => {
               <TrendChart data={monthlyTable} />
             </div>
           </div>
-
+ 
           {/* ตารางข้อมูลรายเดือน */}
           <div className="bg-white p-6 rounded-2xl shadow-sm border overflow-hidden">
             <div className="flex justify-between items-center mb-4">
@@ -352,60 +358,53 @@ export const DashboardHome = () => {
                   </tr>
                 </thead>
                 <tbody>
-  {monthlyTable.map((row: any, index: number) => {
-    // เช็คว่าแถวนี้คือเดือนปัจจุบัน (index 0 คือเดือนล่าสุด)
-    const isCurrentMonth = index === 0;
-
-    return (
-      <tr 
-        key={index} 
-        className={`border-b hover:bg-gray-50 ${isCurrentMonth ? "bg-blue-50" : ""}`}
-      >
-        <td className="p-4 text-center font-medium">{row.month_label}</td>
-        
-        {/* คอลัมน์ AN */}
-        <td className="p-4 text-center">
-          <div className="font-bold">{row.an_count}</div>
-          {isCurrentMonth && stats.census > 0 && (
-            <div className="text-[10px] text-blue-600 font-semibold">
-              (+{stats.census} กำลังรักษา)
-            </div>
-          )}
-        </td>
-
-        {/* คอลัมน์ วันนอน: ปรับให้โชว์ข้อมูลกำลังสะสมถ้าเป็นเดือนปัจจุบัน */}
-        <td className="p-4 text-center">
-          <div className="font-bold">{row.total_days}</div>
-          {isCurrentMonth && (
-            <div className="text-[10px] text-gray-500 italic">
-              (สะสมรวมปัจจุบัน)
-            </div>
-          )}
-        </td> 
-        
-        <td className={`p-4 text-center font-bold ${row.occupancy_rate >= 100 ? 'text-red-600' : 'text-blue-600'}`}>
-          {row.occupancy_rate}%
-        </td>
-        
-        <td className={`p-4 text-center font-bold ${row.cmi <= 0.60 ? 'text-red-600' : 'text-blue-600'}`}>
-          {(() => {
-            // 1. แปลงค่าเป็นตัวเลข (เผื่อกรณีเป็น String มาจาก DB)
-            const rawCmi = typeof row.cmi === 'string' ? parseFloat(row.cmi) : row.cmi;
-            
-            // 2. ถ้าต้องการ 0.685 ให้คูณ 1000 แล้วปัดเศษทิ้งด้วย floor แล้วหาร 1000 กลับ
-            // วิธีนี้จะบังคับให้มันโชว์ทศนิยม 3 ตำแหน่งตามต้องการ
-            const displayValue = Math.floor(rawCmi * 1000) / 1000;
-            
-            // 3. ใช้ .toFixed(3) เพื่อให้มันแสดงเลข 0 ต่อท้ายให้ครบ 3 ตำแหน่งเสมอ
-            return displayValue.toFixed(3); 
-          })()}
-        </td>
-        
-        <td className="p-4 text-center">{row.total_rw}</td>
-      </tr>
-    );
-  })}
-</tbody>
+                  {monthlyTable.map((row: any, index: number) => {
+                    // เช็คว่าแถวนี้คือเดือนปัจจุบัน (index 0 คือเดือนล่าสุด)
+                    const isCurrentMonth = index === 0;
+                    return (
+                      <tr 
+                        key={index} 
+                        className={`border-b hover:bg-gray-50 ${isCurrentMonth ? "bg-blue-50" : ""}`}
+                      >
+                        <td className="p-4 text-center font-medium">{row.month_label}</td>
+                        {/* คอลัมน์ AN */}
+                        <td className="p-4 text-center">
+                          <div className="font-bold">{row.an_count}</div>
+                          {isCurrentMonth && stats.census > 0 && (
+                            <div className="text-[10px] text-blue-600 font-semibold">
+                              (+{stats.census} กำลังรักษา)
+                            </div>
+                          )}
+                        </td>
+                        {/* คอลัมน์ วันนอน: ปรับให้โชว์ข้อมูลกำลังสะสมถ้าเป็นเดือนปัจจุบัน */}
+                        <td className="p-4 text-center">
+                          <div className="font-bold">{row.total_days}</div>
+                          {isCurrentMonth && (
+                            <div className="text-[10px] text-gray-500 italic">
+                              (สะสมรวมปัจจุบัน)
+                            </div>
+                          )}
+                        </td> 
+                        <td className={`p-4 text-center font-bold ${row.occupancy_rate >= 100 ? 'text-red-600' : 'text-blue-600'}`}>
+                          {row.occupancy_rate}%
+                        </td>
+                         <td className={`p-4 text-center font-bold ${row.cmi <= 0.60 ? 'text-red-600' : 'text-blue-600'}`}>
+                          {(() => {
+                            // 1. แปลงค่าเป็นตัวเลข (เผื่อกรณีเป็น String มาจาก DB)
+                            const rawCmi = typeof row.cmi === 'string' ? parseFloat(row.cmi) : row.cmi;
+                            // 2. ถ้าต้องการ 0.685 ให้คูณ 1000 แล้วปัดเศษทิ้งด้วย floor แล้วหาร 1000 กลับ
+                            // วิธีนี้จะบังคับให้มันโชว์ทศนิยม 3 ตำแหน่งตามต้องการ
+                            const displayValue = Math.floor(rawCmi * 1000) / 1000;
+                             // 3. ใช้ .toFixed(3) เพื่อให้มันแสดงเลข 0 ต่อท้ายให้ครบ 3 ตำแหน่งเสมอ
+                            return displayValue.toFixed(3); 
+                          })()}
+                        </td>
+                        
+                        <td className="p-4 text-center">{row.total_rw}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
               </table>
             </div>
           </div>

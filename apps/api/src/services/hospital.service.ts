@@ -71,8 +71,8 @@ export const getCmiTrendData = async () => {
 // ใน hospital.service.ts
 export const getMonthlyReportData = async (dateStart?: string, dateEnd?: string) => {
   const whereClause = dateStart && dateEnd
-    ? `WHERE r.datedsc BETWEEN '${dateStart}' AND '${dateEnd}'` // เปลี่ยนเป็นกรองตามวันที่จำหน่าย/สรุป
-    : `WHERE r.datedsc >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)`;
+  ? `WHERE r.datedsc BETWEEN '${dateStart}' AND '${dateEnd}'`
+  : `WHERE r.datedsc >= DATE_SUB(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 6 MONTH)`;
 
   const result: any[] = await prismaHOSxP.$queryRawUnsafe(`
     SELECT 
