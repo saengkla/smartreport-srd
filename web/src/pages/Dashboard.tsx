@@ -6,6 +6,7 @@ import {
   Users, Building2, ChevronDown, ChevronUp, Activity
 } from 'lucide-react';
 import api from '../api/axios';
+import { PatientModal } from '../components/dashboard/PatientModal';
 
 export const DashboardPage = ({ onLogout }: any) => {
   const location   = useLocation();
@@ -28,9 +29,12 @@ export const DashboardPage = ({ onLogout }: any) => {
   const isAdminPath = ['/admin/users', '/admin/departments', '/admin/profile'].includes(location.pathname);
 
   const [visitStats, setVisitStats] = useState({
-    opd: 0, er: 0, dent: 0, thaimed: 0, physio: 0, psych: 0
+    opd: 0, er: 0, dent: 0, thaimed: 0, physio: 0, psych: 0, lr: 0
   });
-
+// เพิ่ม state ในคอมโพเนนต์
+  const [visitModal, setVisitModal] = useState<{ open: boolean; spclty: string; label: string; count: number }>({
+    open: false, spclty: '', label: '', count: 0
+  });
   useEffect(() => {
     const fetchVisits = async () => {
       try {
@@ -65,16 +69,16 @@ export const DashboardPage = ({ onLogout }: any) => {
     </Link>
   );
 
-
-  const visitCards = [
-    { label: 'อายุรกรรม',      value: visitStats.opd,     color: 'from-emerald-500 to-teal-600',   icon: '🏥' },
-    { label: 'ER Visit',       value: visitStats.er,      color: 'from-rose-500 to-red-600',       icon: '🚨' },
-    { label: 'ทันตกรรม',       value: visitStats.dent,    color: 'from-violet-500 to-purple-600',  icon: '🦷' },
-    { label: 'แพทย์แผนไทย',   value: visitStats.thaimed, color: 'from-amber-500 to-orange-500',   icon: '🌿' },
-    { label: 'กายภาพบำบัด',   value: visitStats.physio,  color: 'from-sky-500 to-blue-600',       icon: '🤸' },
-    { label: 'จิตเวช',         value: visitStats.psych,   color: 'from-pink-500 to-rose-600',      icon: '🧠' },
-  ];
-
+// เพิ่ม spclty เข้า visitCards
+const visitCards = [
+  { label: 'อายุรกรรม',    value: visitStats.opd,     color: 'from-emerald-500 to-teal-600',   icon: '🏥', spclty: '01' },
+  { label: 'ER Visit',    value: visitStats.er,      color: 'from-rose-500 to-red-600',       icon: '🚨', spclty: '19' },
+  { label: 'LR Visit',    value: visitStats.lr,      color: 'from-cyan-500 to-sky-600',       icon: '🩺', spclty: '03' },
+  { label: 'ทันตกรรม',     value: visitStats.dent,    color: 'from-violet-500 to-purple-600',  icon: '🦷', spclty: '11' },
+  { label: 'แพทย์แผนไทย', value: visitStats.thaimed, color: 'from-amber-500 to-orange-500',   icon: '🌿', spclty: '17' },
+  { label: 'กายภาพบำบัด',  value: visitStats.physio,  color: 'from-sky-500 to-blue-600',       icon: '🤸', spclty: '16' },
+  { label: 'จิตเวช',        value: visitStats.psych,   color: 'from-pink-500 to-rose-600',      icon: '🧠', spclty: '09' }
+];
   return (
     <div className="flex h-screen overflow-hidden" style={{ background: '#0f172a' }}>
 
@@ -199,18 +203,20 @@ export const DashboardPage = ({ onLogout }: any) => {
               {now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} น.
             </p>
           </div>
-        </div>
+        </div> 
 
         <div className="px-6 pt-4 pb-0">
-          <div className="grid grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
+          <div className="grid grid-cols-3 lg:grid-cols-7 gap-2 mb-4">
             {visitCards.map((k, i) => (
-              <div key={i} className={`bg-gradient-to-br ${k.color} px-4 py-3 rounded-xl text-white
-                shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all relative overflow-hidden`}>
-                <div className="absolute -top-3 -right-3 w-14 h-14 rounded-full bg-white/10" />
-                <p className="text-[10px] font-semibold uppercase tracking-wider opacity-75 mb-1 relative z-10">
+              <div key={i}
+                onClick={() => setVisitModal({ open: true, spclty: k.spclty, label: k.label, count: k.value })}
+                className={`bg-gradient-to-br ${k.color} px-3 py-2.5 rounded-xl text-white
+                  shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all relative overflow-hidden cursor-pointer`}>
+                <div className="absolute -top-2 -right-2 w-10 h-10 rounded-full bg-white/10" />
+                <p className="text-[9px] font-semibold uppercase tracking-wider opacity-75 mb-0.5 relative z-10 truncate">
                   {k.icon} {k.label}
                 </p>
-                <p className="text-xl font-bold relative z-10">
+                <p className="text-lg font-bold relative z-10">
                   {k.value}
                   <span className="text-xs font-normal opacity-70 ml-1">คน</span>
                 </p>
@@ -218,8 +224,16 @@ export const DashboardPage = ({ onLogout }: any) => {
             ))}
           </div>
         </div>
-
         <div className="px-8 pb-8">
+          {visitModal.open && (
+  <PatientModal
+    type="visit"
+    spclty={visitModal.spclty}
+    label={visitModal.label}
+    count={visitModal.count}
+    onClose={() => setVisitModal({ open: false, spclty: '', label: '', count: 0 })}
+  />
+)}
           <Outlet />
         </div>
       </main>

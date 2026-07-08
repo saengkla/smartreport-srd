@@ -183,7 +183,7 @@ export const DashboardHome = () => {
           <span> 
             ⚠️ มี <strong>{overdueCount} เคส</strong> ที่ยังไม่สรุป Chart เดือนที่ผ่านมา
             — กรุณาตรวจสอบและดำเนินการ
-          </span>
+          </span> 
           <button onClick={() => setShowChartModal(true)}
             className="ml-auto px-3 py-1 bg-amber-500 text-white text-xs
               font-semibold rounded-lg hover:bg-amber-600 whitespace-nowrap">

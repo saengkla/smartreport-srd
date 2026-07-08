@@ -13,15 +13,19 @@ interface Patient {
   regdate?: string;
   dchdate?: string;
   los?: number;
+  visit_date?: string;   // NEW: วันที่รับบริการ (opd / visit)
+  doctor_name?: string;  // NEW: แพทย์เจ้าของคนไข้ (opd / visit)
 }
 
 interface Props {
-  type: 'opd' | 'ipd';
+  type: 'opd' | 'ipd' | 'visit';
+  spclty?: string;   // จำเป็นเมื่อ type === 'visit'
+  label?: string;    // ชื่อแผนก แสดงเป็นหัวข้อเมื่อ type === 'visit'
   count: number;
   onClose: () => void;
 }
 
-export const PatientModal = ({ type, count, onClose }: Props) => {
+export const PatientModal = ({ type, spclty, label, count, onClose }: Props) => {
   const [activeTab, setActiveTab] = useState<'admit' | 'dc'>('admit');
   const [admitList, setAdmitList]   = useState<Patient[]>([]);
   const [dcList, setDcList]         = useState<Patient[]>([]);
@@ -34,6 +38,9 @@ export const PatientModal = ({ type, count, onClose }: Props) => {
       try {
         if (type === 'opd') {
           const res = await api.get('/reports/opd-list');
+          setAdmitList(res.data);
+        } else if (type === 'visit') {
+          const res = await api.get('/reports/visit-list', { params: { spclty } });
           setAdmitList(res.data);
         } else {
           const [admitRes, dcRes] = await Promise.all([
@@ -50,7 +57,7 @@ export const PatientModal = ({ type, count, onClose }: Props) => {
       }
     };
     fetchData();
-  }, [type]);
+  }, [type, spclty]);
 
   const currentList = type === 'ipd' && activeTab === 'dc' ? dcList : admitList;
 
@@ -60,9 +67,12 @@ export const PatientModal = ({ type, count, onClose }: Props) => {
     (p.icd10 || '').includes(search)
   );
 
-  const isIpd      = type === 'ipd';
-  const accentColor = type === 'opd' ? 'emerald' : 'rose';
-  const title       = type === 'opd' ? 'รายชื่อผู้ป่วยนอกวันนี้' : 'สถิติผู้ป่วยใน วันนี้';
+  const isIpd        = type === 'ipd';
+  const isVisitLike   = type === 'opd' || type === 'visit'; // แสดงคอลัมน์วันที่รับบริการ + แพทย์
+  const accentColor  = type === 'ipd' ? 'rose' : 'emerald';
+  const title         = type === 'opd' ? 'รายชื่อผู้ป่วยนอกวันนี้ (ทุกแผนก)'
+    : type === 'visit' ? `รายชื่อผู้รับบริการวันนี้ — ${label || ''}`
+    : 'สถิติผู้ป่วยใน วันนี้';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
@@ -145,12 +155,14 @@ export const PatientModal = ({ type, count, onClose }: Props) => {
               <thead className="sticky top-0 bg-slate-50 border-b border-slate-200">
                 <tr className="text-slate-500 text-xs uppercase tracking-wider">
                   <th className="px-3 py-3 text-left">#</th>
+                  {isVisitLike && <th className="px-3 py-3 text-center">วันที่รับบริการ</th>}
                   <th className="px-3 py-3 text-left">HN</th>
                   <th className="px-3 py-3 text-left">ชื่อ-นามสกุล</th>
                   <th className="px-3 py-3 text-center">เพศ</th>
                   <th className="px-3 py-3 text-center">อายุ</th>
-                  <th className="px-3 py-3 text-center">ICD10</th>
                   <th className="px-3 py-3 text-center">สิทธิ์</th>
+                  <th className="px-3 py-3 text-center">มาด้วยโรค</th>
+                  {isVisitLike && <th className="px-3 py-3 text-center">แพทย์เจ้าของคนไข้</th>}
                   {isIpd && <th className="px-3 py-3 text-center">Ward</th>}
                   {isIpd && activeTab === 'admit' && <th className="px-3 py-3 text-center">วันที่รับ</th>}
                   {isIpd && activeTab === 'dc' && (
@@ -165,7 +177,10 @@ export const PatientModal = ({ type, count, onClose }: Props) => {
               <tbody>
                 {filtered.map((p, i) => (
                   <tr key={i} className="border-b border-slate-50 hover:bg-slate-50 transition-colors">
-                    <td className="px-3 py-2.5 text-slate-400 text-xs">{i + 1}</td>
+                    <td className="px-3 py-2.5 text-slate-400 text-xs">{i + 1}</td> 
+                    {isVisitLike && (
+                      <td className="px-3 py-2.5 text-center text-slate-600 text-xs">{p.visit_date || '-'}</td>
+                    )}
                     <td className="px-3 py-2.5 font-mono text-xs text-slate-600">{p.hn}</td>
                     <td className="px-3 py-2.5 font-medium text-slate-800">{p.fullname}</td>
                     <td className="px-3 py-2.5 text-center">
@@ -176,16 +191,19 @@ export const PatientModal = ({ type, count, onClose }: Props) => {
                     </td>
                     <td className="px-3 py-2.5 text-center text-slate-600">{p.age} ปี</td>
                     <td className="px-3 py-2.5 text-center">
-                      <span className="font-mono text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded">
-                        {p.icd10 || '-'}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2.5 text-center">
                       <span className="text-xs bg-emerald-50 text-emerald-700
                         font-medium px-2 py-0.5 rounded-full border border-emerald-200">
                         {p.pttype || '-'}
                       </span>
                     </td>
+                    <td className="px-3 py-2.5 text-center">
+                      <span className="font-mono text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded">
+                        {p.icd10 || '-'}
+                      </span>
+                    </td>
+                    {isVisitLike && (
+                      <td className="px-3 py-2.5 text-center text-slate-600 text-xs">{p.doctor_name || '-'}</td>
+                    )}
                     {isIpd && <td className="px-3 py-2.5 text-center text-slate-600 text-xs">{p.ward || '-'}</td>}
                     {isIpd && activeTab === 'admit' && (
                       <td className="px-3 py-2.5 text-center text-slate-600 text-xs">{p.regdate || '-'}</td>
@@ -200,12 +218,12 @@ export const PatientModal = ({ type, count, onClose }: Props) => {
                           </span>
                         </td>
                       </>
-                    )}
+                    )} 
                   </tr>
-                ))}
+                ))} 
                 {filtered.length === 0 && (
                   <tr>
-                    <td colSpan={10} className="text-center py-12 text-slate-400">
+                    <td colSpan={12} className="text-center py-12 text-slate-400">
                       ไม่พบข้อมูล
                     </td>
                   </tr>
