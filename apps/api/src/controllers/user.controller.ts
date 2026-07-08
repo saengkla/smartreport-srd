@@ -14,7 +14,7 @@ export const getAllUsers = async (req: AuthRequest, res: Response) => {
       orderBy: { createdAt: 'desc' },
     });
     // ✅ map fullName → name เพื่อให้ frontend ใช้ได้
-    res.json(users.map(u => ({ ...u, name: u.fullName })));
+    res.json(users.map((u: any) => ({ ...u, name: u.fullName })));
   } catch (error: any) {
     res.status(500).json({ message: 'ดึงข้อมูลไม่สำเร็จ: ' + error.message });
   }
