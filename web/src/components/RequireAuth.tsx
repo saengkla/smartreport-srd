@@ -64,7 +64,7 @@ export const RequireAuth = ({ children, allowedRoles, title }: RequireAuthProps)
           <div className="w-20 h-20 rounded-full overflow-hidden mx-auto mb-4 border-4 border-white/30 shadow-lg">
             <img src="/logo-changAI.png" alt="โรงพยาบาลสิรินธร" className="w-full h-full object-cover" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">SMART REPORT</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Hospital Data Analytics System</h1>
           <p className="text-green-100 text-sm opacity-80">{title || 'ระบบวิเคราะห์ข้อมูลโรงพยาบาล'}</p>
         </div>
 
