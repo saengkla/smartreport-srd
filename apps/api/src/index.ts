@@ -18,28 +18,45 @@ app.use(express.json());
 // ─── Auth ────────────────────────────────────────────────────────
 app.post('/api/auth/login', authController.login);
 
-// ─── สถิติ ───────────────────────────────────────────────────────
-app.get('/api/hospital/stats',        authenticate, getStats);
-app.get('/api/hospital/weekly-stats', authenticate, getWeeklyStats);
+// ─── สถิติ / Dashboard (Public) ─────────────────────────────────
+// ✅ เปิดให้ดูได้โดยไม่ต้อง login เพื่อให้หน้า Dashboard แสดงข้อมูลจริงตั้งแต่เข้าเว็บ
+app.get('/api/hospital/stats',        getStats);
+app.get('/api/hospital/weekly-stats', getWeeklyStats);
 
-// ─── Reports ─────────────────────────────────────────────────────
-app.get('/api/reports/monthly-report',    authenticate, reportController.getMonthlyReport);
-app.get('/api/reports/dashboard-summary', authenticate, reportController.getDashboardSummary);
-app.get('/api/reports/cmi-trend',         authenticate, reportController.getCmiTrend);
-app.get('/api/reports/revenue',           authenticate, reportController.getRevenueReport);
-app.get('/api/reports/drg-breakdown',     authenticate, reportController.getDrgBreakdown);
-app.get('/api/reports/opd-list',          authenticate, reportController.getOpdList);
-app.get('/api/reports/ipd-list',          authenticate, reportController.getIpdList);
-app.get('/api/reports/department/:deptId',authenticate, reportController.getReportsByDepartment);
-app.post('/api/reports/:id/execute',      authenticate, reportController.executeReport);
-app.post('/api/reports',                  authenticate, requireRole('ADMIN'), reportController.createReport);
-app.put('/api/reports/:id',               authenticate, requireRole('ADMIN'), reportController.updateReport);
-app.delete('/api/reports/:id',            authenticate, requireRole('ADMIN'), reportController.deleteReport);
-app.get('/api/reports/chart-summary', authenticate, reportController.getChartSummary);
-app.get('/api/reports/chart-summary-detail', authenticate, reportController.getChartSummaryDetail);
-app.get('/api/reports/readmission',        authenticate, reportController.getReadmissionRate);
-app.get('/api/reports/readmission-detail', authenticate, reportController.getReadmissionDetail);
-// ─── หน่วยงาน ────────────────────────────────────────────────────
+app.get('/api/reports/monthly-report',       reportController.getMonthlyReport);
+app.get('/api/reports/dashboard-summary',    reportController.getDashboardSummary);
+app.get('/api/reports/cmi-trend',            reportController.getCmiTrend);
+app.get('/api/reports/revenue',              reportController.getRevenueReport);
+app.get('/api/reports/drg-breakdown',        reportController.getDrgBreakdown);
+app.get('/api/reports/opd-list',             reportController.getOpdList);
+app.get('/api/reports/ipd-list',             reportController.getIpdList);
+app.get('/api/reports/chart-summary',        reportController.getChartSummary);
+app.get('/api/reports/chart-summary-detail', reportController.getChartSummaryDetail);
+app.get('/api/reports/readmission',          reportController.getReadmissionRate);
+app.get('/api/reports/readmission-detail',   reportController.getReadmissionDetail);
+app.get('/api/reports/kpi-scorecard',        reportController.getKpiScorecard);
+app.get('/api/reports/ward-census',          reportController.getWardCensus);
+app.get('/api/reports/ward-census/:ward',    reportController.getWardCensusDetail);
+app.get('/api/reports/visit-by-spclty',      reportController.getVisitBySpclty);
+app.get('/api/reports/dc-list',              reportController.getDcList);
+app.get('/api/reports/referout-list',        reportController.getReferOutList);
+app.get('/api/reports/visit-list',           reportController.getVisitList);
+
+app.get('/api/revenue/summary',       revenueController.getRevenueSummary);
+app.get('/api/revenue/trend',         revenueController.getRevenueTrend);
+app.get('/api/revenue/pttype',        revenueController.getRevenueByPttype);
+app.get('/api/revenue/ytd',           revenueController.getRevenueYTD);
+app.get('/api/revenue/by-department', revenueByDepartment);
+
+// ─── รายงาน SQL (Protected) ──────────────────────────────────────
+// ✅ ส่วนนี้ยังคงต้อง login ก่อนเสมอ — ตรงกับเมนู "รายงาน SQL" ที่ต้องยืนยันตัวตน
+app.get('/api/reports/department/:deptId', authenticate, reportController.getReportsByDepartment);
+app.post('/api/reports/:id/execute',       authenticate, reportController.executeReport);
+app.post('/api/reports',                   authenticate, requireRole('ADMIN'), reportController.createReport);
+app.put('/api/reports/:id',                authenticate, requireRole('ADMIN'), reportController.updateReport);
+app.delete('/api/reports/:id',             authenticate, requireRole('ADMIN'), reportController.deleteReport);
+
+// ─── หน่วยงาน (Protected) ────────────────────────────────────────
 app.get('/api/departments', authenticate, async (req, res) => {
   try {
     const departments = await prisma.department.findMany({ orderBy: { id: 'asc' } });
@@ -82,34 +99,11 @@ app.delete('/api/departments/:id', authenticate, requireRole('ADMIN'), async (re
   }
 });
 
-// ─── จัดการ User ─────────────────────────────────────────────────
-app.get('/api/users',            authenticate, requireRole('ADMIN'), userController.getAllUsers);
-app.post('/api/users',           authenticate, requireRole('ADMIN'), userController.createUser);
-app.put('/api/users/:id',        authenticate, requireRole('ADMIN'), userController.updateUser);
-app.delete('/api/users/:id',     authenticate, requireRole('ADMIN'), userController.deleteUser);
+// ─── จัดการ User (Protected) ─────────────────────────────────────
+app.get('/api/users',              authenticate, requireRole('ADMIN'), userController.getAllUsers);
+app.post('/api/users',             authenticate, requireRole('ADMIN'), userController.createUser);
+app.put('/api/users/:id',          authenticate, requireRole('ADMIN'), userController.updateUser);
+app.delete('/api/users/:id',       authenticate, requireRole('ADMIN'), userController.deleteUser);
 app.put('/api/users/:id/password', authenticate, userController.changePassword);
 
-app.get('/api/revenue/summary', authenticate, revenueController.getRevenueSummary);
-app.get('/api/revenue/trend', authenticate, revenueController.getRevenueTrend);
-app.get('/api/revenue/pttype', authenticate, revenueController.getRevenueByPttype);
-app.get('/api/revenue/ytd', authenticate, revenueController.getRevenueYTD);
-
-app.get('/api/revenue/by-department', authenticate, revenueByDepartment);
-
-app.get('/api/reports/kpi-scorecard', authenticate, reportController.getKpiScorecard);
-
-
-app.get('/api/reports/readmission',        authenticate, reportController.getReadmissionRate);
-app.get('/api/reports/readmission-detail', authenticate, reportController.getReadmissionDetail);
- 
-app.get('/api/reports/ward-census',          authenticate, reportController.getWardCensus);
-app.get('/api/reports/ward-census/:ward',     authenticate, reportController.getWardCensusDetail);
-
-app.get('/api/reports/visit-by-spclty', authenticate, reportController.getVisitBySpclty);
-
-app.get('/api/reports/dc-list', authenticate, reportController.getDcList);
-
-app.get('/api/reports/referout-list', authenticate, reportController.getReferOutList);
-
 app.listen(PORT, () => console.log(`Server is running on port ${PORT}`));
-

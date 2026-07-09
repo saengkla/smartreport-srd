@@ -18,20 +18,19 @@ export const DashboardPage = ({ onLogout }: any) => {
     cmi: 0, turnover: 0, alos: 0, topDx: '', erVisit: 0, appointments: 0
   });
 
+  // ผู้ใช้อาจยังไม่ได้ล็อกอิน (เข้ามาดู Dashboard แบบ guest ได้เลย)
+  // ค่าพวกนี้จะอัปเดตเป็นข้อมูลจริงหลังล็อกอินผ่านหน้า "ตั้งค่าระบบ" หรือ "รายงาน SQL"
   const user        = JSON.parse(localStorage.getItem('user') || '{}');
   const role        = user.role || 'USER';
-  const isAdmin     = role === 'ADMIN';
-  const isSupervisor= role === 'SUPERVISOR';
-  const canManage   = isAdmin;
-  const canReport   = isAdmin || isSupervisor;
   const avatar      = localStorage.getItem('avatar') || '';
   const displayName = user.fullName || user.name || user.username || 'ผู้ใช้งาน';
+  const isLoggedIn  = !!localStorage.getItem('accessToken');
   const isAdminPath = ['/admin/users', '/admin/departments', '/admin/profile'].includes(location.pathname);
 
   const [visitStats, setVisitStats] = useState({
     opd: 0, er: 0, dent: 0, thaimed: 0, physio: 0, psych: 0, lr: 0
   });
-// เพิ่ม state ในคอมโพเนนต์
+  // เพิ่ม state ในคอมโพเนนต์
   const [visitModal, setVisitModal] = useState<{ open: boolean; spclty: string; label: string; count: number }>({
     open: false, spclty: '', label: '', count: 0
   });
@@ -69,16 +68,17 @@ export const DashboardPage = ({ onLogout }: any) => {
     </Link>
   );
 
-// เพิ่ม spclty เข้า visitCards
-const visitCards = [
-  { label: 'อายุรกรรม',    value: visitStats.opd,     color: 'from-emerald-500 to-teal-600',   icon: '🏥', spclty: '01' },
-  { label: 'ER Visit',    value: visitStats.er,      color: 'from-rose-500 to-red-600',       icon: '🚨', spclty: '19' },
-  { label: 'LR Visit',    value: visitStats.lr,      color: 'from-cyan-500 to-sky-600',       icon: '🩺', spclty: '03' },
-  { label: 'ทันตกรรม',     value: visitStats.dent,    color: 'from-violet-500 to-purple-600',  icon: '🦷', spclty: '11' },
-  { label: 'แพทย์แผนไทย', value: visitStats.thaimed, color: 'from-amber-500 to-orange-500',   icon: '🌿', spclty: '17' },
-  { label: 'กายภาพบำบัด',  value: visitStats.physio,  color: 'from-sky-500 to-blue-600',       icon: '🤸', spclty: '16' },
-  { label: 'จิตเวช',        value: visitStats.psych,   color: 'from-pink-500 to-rose-600',      icon: '🧠', spclty: '09' }
-];
+  // เพิ่ม spclty เข้า visitCards
+  const visitCards = [
+    { label: 'อายุรกรรม',    value: visitStats.opd,     color: 'from-emerald-500 to-teal-600',   icon: '🏥', spclty: '01' },
+    { label: 'ER Visit',    value: visitStats.er,      color: 'from-rose-500 to-red-600',       icon: '🚨', spclty: '19' },
+    { label: 'LR Visit',    value: visitStats.lr,      color: 'from-cyan-500 to-sky-600',       icon: '🩺', spclty: '03' },
+    { label: 'ทันตกรรม',     value: visitStats.dent,    color: 'from-violet-500 to-purple-600',  icon: '🦷', spclty: '11' },
+    { label: 'แพทย์แผนไทย', value: visitStats.thaimed, color: 'from-amber-500 to-orange-500',   icon: '🌿', spclty: '17' },
+    { label: 'กายภาพบำบัด',  value: visitStats.physio,  color: 'from-sky-500 to-blue-600',       icon: '🤸', spclty: '16' },
+    { label: 'จิตเวช',        value: visitStats.psych,   color: 'from-pink-500 to-rose-600',      icon: '🧠', spclty: '09' }
+  ];
+
   return (
     <div className="flex h-screen overflow-hidden" style={{ background: '#0f172a' }}>
 
@@ -106,55 +106,54 @@ const visitCards = [
           ) : <div className="mb-8 h-12" />}
 
           <nav className="space-y-1">
-            {/* ✅ Dashboard เท่านั้น — ไม่มี Revenue Center แล้ว */}
+            {/* ✅ ทุกเมนูแสดงเสมอ — เข้ามาแล้วเห็น Dashboard ได้ทันทีโดยไม่ต้อง login */}
+            {/* เมนู "รายงาน SQL" และ "จัดการระบบ" จะขอ login ก็ต่อเมื่อกดเข้าไปจริง ๆ (ดูที่ RequireAuth) */}
             {menuItem('/', <LayoutDashboard size={20} />, 'Dashboard')}
-            {canReport && menuItem('/report', <FileText size={20} />, 'รายงาน SQL')}
+            {menuItem('/report', <FileText size={20} />, 'รายงาน SQL')}
 
-            {canManage && (
-              <div>
-                <button onClick={() => !isCollapsed && setAdminOpen(!adminOpen)}
-                  className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl transition-all text-base font-medium
-                    ${isAdminPath ? 'bg-teal-500/20 text-teal-300 border border-teal-500/30' : 'hover:bg-white/5 text-slate-400 hover:text-white'}`}>
-                  <Settings size={20} className="shrink-0" />
-                  {!isCollapsed && (
-                    <>
-                      <span className="flex-1 text-left">จัดการระบบ</span>
-                      {adminOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-                    </>
-                  )}
-                </button>
-
-                {(adminOpen || isAdminPath) && !isCollapsed && (
-                  <div className="ml-5 mt-1 space-y-0.5 border-l border-slate-700 pl-3">
-                    {[
-                      { to: '/admin/users',       icon: <Users size={16} />,     label: 'จัดการ User' },
-                      { to: '/admin/departments', icon: <Building2 size={16} />, label: 'จัดการหน่วยงาน' },
-                    ].map(item => (
-                      <Link key={item.to} to={item.to}
-                        className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg transition-all text-sm font-medium
-                          ${location.pathname === item.to ? 'bg-teal-500/20 text-teal-300' : 'hover:bg-white/5 text-slate-500 hover:text-slate-300'}`}>
-                        {item.icon}<span>{item.label}</span>
-                      </Link>
-                    ))}
-                  </div>
+            <div>
+              <button onClick={() => !isCollapsed && setAdminOpen(!adminOpen)}
+                className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl transition-all text-base font-medium
+                  ${isAdminPath ? 'bg-teal-500/20 text-teal-300 border border-teal-500/30' : 'hover:bg-white/5 text-slate-400 hover:text-white'}`}>
+                <Settings size={20} className="shrink-0" />
+                {!isCollapsed && (
+                  <>
+                    <span className="flex-1 text-left">จัดการระบบ</span>
+                    {adminOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+                  </>
                 )}
+              </button>
 
-                {isCollapsed && (
-                  <div className="mt-1 space-y-1">
-                    {[
-                      { to: '/admin/users',       icon: <Users size={18} /> },
-                      { to: '/admin/departments', icon: <Building2 size={18} /> },
-                    ].map(item => (
-                      <Link key={item.to} to={item.to}
-                        className={`flex justify-center p-3 rounded-xl transition-all
-                          ${location.pathname === item.to ? 'bg-teal-500/20 text-teal-300' : 'hover:bg-white/5 text-slate-500'}`}>
-                        {item.icon}
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
+              {(adminOpen || isAdminPath) && !isCollapsed && (
+                <div className="ml-5 mt-1 space-y-0.5 border-l border-slate-700 pl-3">
+                  {[
+                    { to: '/admin/users',       icon: <Users size={16} />,     label: 'จัดการ User' },
+                    { to: '/admin/departments', icon: <Building2 size={16} />, label: 'จัดการหน่วยงาน' },
+                  ].map(item => (
+                    <Link key={item.to} to={item.to}
+                      className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg transition-all text-sm font-medium
+                        ${location.pathname === item.to ? 'bg-teal-500/20 text-teal-300' : 'hover:bg-white/5 text-slate-500 hover:text-slate-300'}`}>
+                      {item.icon}<span>{item.label}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+
+              {isCollapsed && (
+                <div className="mt-1 space-y-1">
+                  {[
+                    { to: '/admin/users',       icon: <Users size={18} /> },
+                    { to: '/admin/departments', icon: <Building2 size={18} /> },
+                  ].map(item => (
+                    <Link key={item.to} to={item.to}
+                      className={`flex justify-center p-3 rounded-xl transition-all
+                        ${location.pathname === item.to ? 'bg-teal-500/20 text-teal-300' : 'hover:bg-white/5 text-slate-500'}`}>
+                      {item.icon}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
           </nav>
         </div>
 
@@ -171,15 +170,17 @@ const visitCards = [
             {!isCollapsed && (
               <div className="overflow-hidden">
                 <p className="text-sm font-semibold text-white truncate">{displayName}</p>
-                <p className="text-xs text-slate-500 truncate">{role}</p>
+                <p className="text-xs text-slate-500 truncate">{isLoggedIn ? role : 'ผู้เยี่ยมชม'}</p>
               </div>
             )}
           </Link>
-          <button onClick={onLogout}
-            className="flex items-center gap-3 px-3 py-3 w-full rounded-xl text-rose-400 hover:bg-rose-500/10 font-semibold text-base transition-all">
-            <LogOut size={20} />
-            <span className={isCollapsed ? 'hidden' : 'block'}>ออกจากระบบ</span>
-          </button>
+          {isLoggedIn && (
+            <button onClick={onLogout}
+              className="flex items-center gap-3 px-3 py-3 w-full rounded-xl text-rose-400 hover:bg-rose-500/10 font-semibold text-base transition-all">
+              <LogOut size={20} />
+              <span className={isCollapsed ? 'hidden' : 'block'}>ออกจากระบบ</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -226,14 +227,14 @@ const visitCards = [
         </div>
         <div className="px-8 pb-8">
           {visitModal.open && (
-  <PatientModal
-    type="visit"
-    spclty={visitModal.spclty}
-    label={visitModal.label}
-    count={visitModal.count}
-    onClose={() => setVisitModal({ open: false, spclty: '', label: '', count: 0 })}
-  />
-)}
+            <PatientModal
+              type="visit"
+              spclty={visitModal.spclty}
+              label={visitModal.label}
+              count={visitModal.count}
+              onClose={() => setVisitModal({ open: false, spclty: '', label: '', count: 0 })}
+            />
+          )}
           <Outlet />
         </div>
       </main>

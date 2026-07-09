@@ -4,6 +4,7 @@ import * as libPrisma from '../lib/prisma';
 import { AuthRequest } from '../middleware/auth.middleware';
 import * as hospitalService from '../services/hospital.service';
 
+
 const safeJson = (data: any) => {
   return JSON.parse(JSON.stringify(data, (key, value) =>
     typeof value === 'bigint' ? value.toString() : value
@@ -34,9 +35,8 @@ export const getReportsByDepartment = async (req: AuthRequest, res: Response) =>
       orderBy: { createdAt: 'desc' },
     });
 
-    const accessible = reports.filter(r => (ROLE_LEVEL[r.minRole] ?? 1) <= userLevel);
-
-    const result = accessible.map(r => ({
+  const accessible = reports.filter((r: any) => (ROLE_LEVEL[r.minRole] ?? 1) <= userLevel);
+const result = accessible.map((r: any) => ({
       id:           r.id,
       title:        r.title,
       minRole:      r.minRole,
@@ -301,3 +301,16 @@ export const getReferOutList = async (req: Request, res: Response) => {
   }
 };
  
+// เพิ่มใน report.controller.ts (อย่าลืม import getVisitListBySpclty จาก hospital.service ด้านบนไฟล์ด้วย)
+export const getVisitList = async (req: Request, res: Response) => {
+  try {
+    const { spclty } = req.query;
+    if (!spclty) {
+      return res.status(400).json({ error: 'spclty is required' });
+    }
+    const data = await hospitalService.getVisitListBySpclty(spclty as string);
+    res.json(data);
+  } catch (error: any) {
+    res.status(500).json({ message: 'ดึงข้อมูลไม่สำเร็จ: ' + error.message });
+  }
+};

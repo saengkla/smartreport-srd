@@ -370,6 +370,38 @@ export const getIpdPatientList = async () => {
   }
 };
 
+// เพิ่มต่อจาก getIpdPatientList
+export const getVisitListBySpclty = async (spclty: string) => {
+  try {
+    const conn = await getHosxpConn();
+    const [rows]: any = await conn.query(`
+      SELECT 
+        CONCAT(LEFT(o.hn, 2), '***', RIGHT(o.hn, 2)) as hn,
+        CONCAT(p.pname,
+          SUBSTRING(p.fname, 1, 2), '***',
+          ' ',
+          SUBSTRING(p.lname, 1, 2), '***'
+        ) as fullname,
+        p.sex,
+        TIMESTAMPDIFF(YEAR, p.birthday, CURDATE()) as age,
+        d.icd10,
+        o.pttype,
+        doc.name as doctor_name,
+        DATE_FORMAT(DATE_ADD(o.vstdate, INTERVAL 543 YEAR), '%d/%m/%Y') as visit_date
+      FROM ovst o
+      LEFT JOIN patient p ON o.hn = p.hn
+      LEFT JOIN ovstdiag d ON o.vn = d.vn AND d.diagtype = '1'
+      LEFT JOIN doctor doc ON o.doctor = doc.code
+      WHERE o.vstdate = CURDATE() AND o.spclty = ?
+      ORDER BY o.vn DESC
+    `, [spclty]);
+    return rows;
+  } catch (error) {
+    console.error("Visit List Error:", error);
+    return [];
+  }
+};
+
 // SQL สรุป Chart
 export const getChartSummaryLastMonth = async () => {
     const conn = await getHosxpConn();
@@ -707,7 +739,8 @@ export const getVisitBySpclty = async () => {
         SUM(CASE WHEN spclty = '11' THEN 1 ELSE 0 END) as dent,
         SUM(CASE WHEN spclty = '17' THEN 1 ELSE 0 END) as thaimed,
         SUM(CASE WHEN spclty = '16' THEN 1 ELSE 0 END) as physio,
-        SUM(CASE WHEN spclty = '09' THEN 1 ELSE 0 END) as psych
+        SUM(CASE WHEN spclty = '09' THEN 1 ELSE 0 END) as psych,
+        SUM(CASE WHEN spclty = '03' THEN 1 ELSE 0 END) as lr
       FROM ovst
       WHERE vstdate = CURDATE()
     `);
@@ -718,10 +751,11 @@ export const getVisitBySpclty = async () => {
       thaimed: Number(rows[0]?.thaimed || 0),
       physio:  Number(rows[0]?.physio  || 0),
       psych:   Number(rows[0]?.psych   || 0),
+      lr:      Number(rows[0]?.lr      || 0)
     };
   } catch (error) {
     console.error("Visit By Spclty Error:", error);
-    return { opd: 0, er: 0, dent: 0, thaimed: 0, physio: 0, psych: 0 };
+    return { opd: 0, er: 0, dent: 0, thaimed: 0, physio: 0, psych: 0, lr: 0 };
   }
 };
 
